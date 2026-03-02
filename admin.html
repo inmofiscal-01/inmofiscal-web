@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InmoFiscal SRL — Panel de Administración</title>
+<meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0A0A0A;color:#FAFAFA;overflow-x:hidden;font-family:'Outfit',sans-serif}
+::selection{background:#C9A94E;color:#0A0A0A}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:#111}
+::-webkit-scrollbar-thumb{background:#C9A94E}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+
+// ============================================================
+// INMOFISCAL SRL — Punta Cana, República Dominicana
+// Luxury Real Estate · Tax Advisory · Company Formation
+// ============================================================
+
+// --- DESIGN TOKENS ---
+const COLORS = {
+  black: "#0A0A0A",
+  darkBg: "#111111",
+  cardBg: "#1A1A1A",
+  cardBgHover: "#222222",
+  gold: "#C9A94E",
+  goldLight: "#E8D48B",
+  goldDark: "#8B7432",
+  white: "#FAFAFA",
+  textMuted: "#888888",
+  textLight: "#CCCCCC",
+  border: "#2A2A2A",
+  success: "#4CAF50",
+  error: "#E53935",
+  blue: "#2196F3",
+  overlay: "rgba(0,0,0,0.85)",
+};
+
+const FONTS = {
+  display: "'Playfair Display', Georgia, serif",
+  body: "'Cormorant Garamond', Georgia, serif",
+  mono: "'JetBrains Mono', monospace",
+  sans: "'Outfit', sans-serif",
+};
+
+// --- MOCK DATA ---
+const PROPERTIES = [
+  { id: 1, title: "Penthouse Frente al Mar", type: "venta", price: 850000, currency: "USD", beds: 4, baths: 3, area: 320, location: "Cap Cana", image: "🏖️", tag: "Premium", description: "Espectacular penthouse con vista panorámica al océano, acabados de lujo italianos, piscina privada en terraza.", confotur: true, roi: 12.5 },
+  { id: 2, title: "Villa Colonial de Lujo", type: "venta", price: 1200000, currency: "USD", beds: 6, baths: 5, area: 550, location: "Puntacana Resort", image: "🏛️", tag: "Exclusivo", description: "Villa de estilo colonial con jardín tropical, sala de cine, bodega y acceso directo al campo de golf.", confotur: true, roi: 10.8 },
+  { id: 3, title: "Apartamento Smart Living", type: "renta", price: 2500, currency: "USD/mes", beds: 2, baths: 2, area: 120, location: "Downtown Punta Cana", image: "🏢", tag: "Nuevo", description: "Apartamento inteligente con domótica completa, coworking incluido y amenidades resort.", confotur: false, roi: 8.2 },
+  { id: 4, title: "Suite Boutique Hotel", type: "renta_corta", price: 180, currency: "USD/noche", beds: 1, baths: 1, area: 65, location: "Bávaro", image: "🌴", tag: "Airbnb Ready", description: "Suite de hotel boutique con gestión completa de renta corta, ocupación promedio 78%.", confotur: true, roi: 15.3 },
+  { id: 5, title: "Terreno Comercial Premium", type: "venta", price: 450000, currency: "USD", beds: 0, baths: 0, area: 2000, location: "Verón", image: "📐", tag: "Inversión", description: "Terreno comercial en zona de alto crecimiento, ideal para plaza comercial o proyecto residencial.", confotur: true, roi: 20.0 },
+  { id: 6, title: "Condo Resort All-Inclusive", type: "venta", price: 320000, currency: "USD", beds: 3, baths: 2, area: 180, location: "Bávaro Beach", image: "🏨", tag: "CONFOTUR", description: "Condominio en resort con programa de renta garantizada, exención fiscal CONFOTUR por 15 años.", confotur: true, roi: 9.5 },
+];
+
+const SERVICES = [
+  { id: 1, icon: "📊", title: "Igualas Impositivas", desc: "Gestión mensual de obligaciones fiscales, declaraciones IR, ITBIS, retenciones y más.", price: "Desde RD$15,000/mes", features: ["Declaración IR-17 mensual", "Gestión de ITBIS", "Retenciones de asalariados", "Reportes financieros", "Auditoría preventiva"] },
+  { id: 2, icon: "🏗️", title: "Constitución de Empresas", desc: "SRL, EIRL, SAS — Registro completo en DGII, Registro Mercantil y TSS.", price: "Desde RD$35,000", features: ["Registro Mercantil", "RNC en DGII", "Registro en TSS", "Acta constitutiva", "Asesoría de estructura"] },
+  { id: 3, icon: "🏠", title: "Administración de Propiedades", desc: "Gestión integral de rentas cortas y largas con maximización de ROI.", price: "8-15% del ingreso", features: ["Marketing en plataformas", "Check-in/Check-out", "Mantenimiento", "Reportes de ingresos", "Optimización de precios"] },
+  { id: 4, icon: "⚖️", title: "Asesoría Fiscal Inmobiliaria", desc: "Planificación tributaria para inversiones inmobiliarias, CONFOTUR, IPI.", price: "Consulta desde RD$5,000", features: ["Análisis CONFOTUR", "Exención IPI", "Estructura fiscal óptima", "Due diligence fiscal", "Planificación patrimonial"] },
+  { id: 5, icon: "📋", title: "Asesoría CONFOTUR", desc: "Gestión completa del proceso de exención fiscal bajo Ley 158-01.", price: "Honorarios por proyecto", features: ["Evaluación de elegibilidad", "Preparación de expediente", "Seguimiento en CONFOTUR", "Renovaciones", "Cumplimiento continuo"] },
+  { id: 6, icon: "💼", title: "Consultoría de Inversión", desc: "Análisis de rentabilidad, due diligence y estructura óptima de inversión.", price: "Consulta personalizada", features: ["ROI proyectado", "Análisis de mercado", "Estructura societaria", "Financiamiento", "Exit strategy"] },
+];
+
+const BLOG_POSTS = [
+  { id: 1, title: "Guía Completa CONFOTUR 2025: Todo lo que Necesitas Saber", category: "CONFOTUR", date: "Feb 2025", readTime: "12 min", excerpt: "La Ley 158-01 ofrece exenciones fiscales de hasta 15 años para proyectos turísticos. Descubre cómo aprovechar estos beneficios.", image: "📜" },
+  { id: 2, title: "Impuesto a la Propiedad Inmobiliaria (IPI): Cómo Reducir tu Carga Fiscal", category: "Impuestos", date: "Ene 2025", readTime: "8 min", excerpt: "Estrategias legales para optimizar el pago del IPI y aprovechar las exenciones disponibles.", image: "🏦" },
+  { id: 3, title: "Invertir en República Dominicana: Ventajas Fiscales para Extranjeros", category: "Inversión", date: "Feb 2025", readTime: "15 min", excerpt: "RD ofrece uno de los marcos fiscales más atractivos del Caribe. Conoce las ventajas.", image: "🌎" },
+  { id: 4, title: "SRL vs EIRL vs SAS: ¿Qué Estructura Elegir?", category: "Empresas", date: "Dic 2024", readTime: "10 min", excerpt: "Comparativa completa de las estructuras societarias disponibles en República Dominicana.", image: "📊" },
+  { id: 5, title: "Renta Corta en Punta Cana: Regulaciones y Oportunidades 2025", category: "Inmobiliario", date: "Feb 2025", readTime: "9 min", excerpt: "El mercado de renta corta sigue creciendo. Conoce las regulaciones actuales y cómo maximizar ingresos.", image: "🏖️" },
+  { id: 6, title: "Ley de Fideicomiso en RD: Protege tu Patrimonio", category: "Legal", date: "Nov 2024", readTime: "11 min", excerpt: "Los fideicomisos inmobiliarios ofrecen protección patrimonial y ventajas fiscales únicas.", image: "🔐" },
+];
+
+const CRM_CLIENTS = [
+  { id: 1, name: "Carlos Méndez", email: "carlos@email.com", phone: "+1 809-555-0101", type: "Comprador", status: "Activo", interest: "Penthouse Cap Cana", value: "$850K", lastContact: "Hace 2 días", notes: "Interesado en CONFOTUR, solicita análisis fiscal" },
+  { id: 2, name: "Sarah Johnson", email: "sarah@email.com", phone: "+1 305-555-0202", type: "Inversionista", status: "Negociando", interest: "Portfolio de 3 condos", value: "$960K", lastContact: "Hoy", notes: "Inversionista de Miami, busca ROI > 10%" },
+  { id: 3, name: "Roberto Almánzar", email: "roberto@email.com", phone: "+1 809-555-0303", type: "Iguala", status: "Activo", interest: "Iguala mensual + CONFOTUR", value: "RD$25K/mes", lastContact: "Hace 1 día", notes: "3 propiedades en CONFOTUR, renovación en junio" },
+  { id: 4, name: "María Fernández", email: "maria@email.com", phone: "+1 809-555-0404", type: "Constitución", status: "En proceso", interest: "SRL para Airbnb", value: "RD$45K", lastContact: "Hace 3 días", notes: "Constituir SRL + iguala mensual + administración de 2 propiedades" },
+  { id: 5, name: "James Mitchell", email: "james@email.com", phone: "+1 416-555-0505", type: "Comprador", status: "Lead", interest: "Villa + asesoría fiscal", value: "$1.2M", lastContact: "Hace 5 días", notes: "Canadiense, busca residencia fiscal en RD" },
+];
+
+// ============================================================
+// DATOS FISCALES ACTUALIZADOS AL 2026
+// Fuente: DGII Resolución DDG-AR1-2026-00001, Ley 11-92
+// (Código Tributario), Ley 158-01 (CONFOTUR mod. 195-13)
+// Última verificación: Febrero 2026
+// ============================================================
+const TAX_RATES_RD = {
+  // ITBIS — Art. 341 Código Tributario (Ley 11-92)
+  itbis: 0.18, // Tasa general 18%
+  itbis_reduced: 0.16, // Tasa reducida 16% (derivados lácteos, café, cacao, azúcares)
+
+  // ISR Personas Jurídicas — Art. 297 Código Tributario
+  isr_corporate: 0.27, // Tasa única 27%
+
+  // ISR Personas Físicas — Art. 296 Código Tributario
+  // Escala vigente 2026 (sin ajuste por inflación desde 2017,
+  // congelada por leyes de presupuesto desde 2018)
+  // Fuente: DGII, Resolución RES-DDG-AR1-2025-00001, confirmada para 2026
+  isr_personal: [
+    { min: 0, max: 416220.00, rate: 0, fixed: 0, label: "Exento" },
+    { min: 416220.01, max: 624329.00, rate: 0.15, fixed: 0, label: "15%" },
+    { min: 624329.01, max: 867123.00, rate: 0.20, fixed: 31216.35, label: "20%" },
+    { min: 867123.01, max: Infinity, rate: 0.25, fixed: 79775.15, label: "25%" },
+  ],
+  // Nota: RD$416,220 anual = RD$34,685 mensual exento
+  isr_monthly_exempt: 34685.00,
+
+  // Seguridad Social (TSS) — Ley 87-01
+  tss_afp: 0.0287, // AFP empleado 2.87%
+  tss_sfs: 0.0304, // SFS empleado 3.04%
+  tss_total_employee: 0.0591, // Total empleado 5.91%
+
+  // IPI (Impuesto al Patrimonio Inmobiliario) — Ley 18-88
+  // Actualizado 2026 por Resolución DDG-AR1-2026-00001
+  ipi_exempt: 10695494.00, // RD$10,695,494 para personas físicas (2026)
+  ipi_rate: 0.01, // 1% anual sobre excedente
+  // Nota: Fideicomisos y personas jurídicas NO tienen exención
+
+  // Impuesto de Transferencia Inmobiliaria — Art. 7 Ley 288-04
+  transfer_tax: 0.03, // 3% del valor del inmueble
+
+  // Vivienda de Bajo Costo 2026 — Resolución DDG-AR1-2026-00001
+  low_cost_housing: 5450851.12,
+
+  // Impuesto sobre Activos (ISA) — Art. 401 Código Tributario
+  isa_rate: 0.01, // 1% del total de activos para personas jurídicas
+
+  // Ganancias de Capital — Art. 289 Código Tributario
+  capital_gains_corporate: 0.27, // Misma tasa ISR para personas jurídicas
+  capital_gains_personal: 0.27, // Misma tasa ISR (0-25% progresivo)
+
+  // Retenciones comunes
+  withholding_dividends: 0.10, // 10% retención sobre dividendos
+  withholding_interest: 0.10, // 10% retención sobre intereses
+  withholding_rent: 0.10, // 10% retención sobre alquileres a PF
+  withholding_services: 0.10, // 10% retención sobre servicios profesionales a PF
+
+  // RST (Régimen Simplificado de Tributación) 2026
+  rst_income_limit: 12068181.09, // Tope para RST basado en ingresos 2026
+
+  // CONFOTUR — Ley 158-01 (mod. Ley 195-13)
+  confotur: {
+    exemption_period_years: 15, // Art. 7: hasta 15 años (Ley 195-13)
+    // Ley 158-01 original: 10 años; Ley 195-13 la extendió a 15
+    exemptions: [
+      "ISR sobre rentas de actividades turísticas",
+      "IPI (Impuesto al Patrimonio Inmobiliario) por 15 años",
+      "Impuesto de transferencia (3%) en primera venta",
+      "Impuestos de constitución de sociedades",
+      "Impuestos municipales de construcción",
+      "ITBIS en insumos y servicios de construcción (5 años)",
+      "Aranceles de importación de equipos y materiales",
+    ],
+    eligible_activities: [
+      "Hoteles, resorts y complejos turísticos",
+      "Condominios en proyectos turísticos clasificados",
+      "Infraestructura portuaria turística",
+      "Parques de diversión y ecológicos",
+      "Acuarios, restaurantes, campos de golf",
+      "Instalaciones para convenciones y eventos",
+      "Empresas de cruceros con base en RD",
+    ],
+    requirements: [
+      "Proyecto aprobado por CONFOTUR (Ministerio de Turismo)",
+      "Ubicación en polos turísticos designados (Art. 1)",
+      "Cumplir con plazos de construcción establecidos",
+      "Iniciar operaciones dentro de 3 años",
+      "Garantía bancaria para protección ambiental",
+    ],
+  },
+
+  // Impuesto sobre Sucesiones — Art. 1 Ley 2569
+  succession_tax: 0.03, // 3% sobre la masa sucesoral
+
+  // Impuesto sobre Donaciones
+  donation_tax: 0.27, // 27% (misma tasa ISR corporativo)
+
+  // Ajuste por inflación 2024 (multiplicador)
+  inflation_multiplier_2024: 1.0335,
+};
+
+// ============================================================
+// COMPONENTS
+// ============================================================
+
+const TaxCalculator = () => {
+  const [calcType, setCalcType] = useState("ipi");
+  const [propertyValue, setPropertyValue] = useState("");
+  const [monthlyIncome, setMonthlyIncome] = useState("");
+  const [isConfotur, setIsConfotur] = useState(false);
+  const [entityType, setEntityType] = useState("fisica"); // fisica, juridica
+  const [result, setResult] = useState(null);
+  const [aiInsight, setAiInsight] = useState("");
+
+  const calculateIPI = () => {
+    const val = parseFloat(propertyValue) || 0;
+    if (isConfotur) {
+      const wouldPay = val > TAX_RATES_RD.ipi_exempt ? (val - TAX_RATES_RD.ipi_exempt) * TAX_RATES_RD.ipi_rate : 0;
+      setResult({ tax: 0, label: "IPI Anual (Persona Física)", savings: wouldPay });
+      setAiInsight(
+        `🏆 EXENTO — Ley 158-01 (CONFOTUR), Art. 4, modificada por Ley 195-13.\n\nCon CONFOTUR esta propiedad está EXENTA del IPI por hasta 15 años desde la terminación de construcción del proyecto.\n\nAhorro estimado: RD$${Math.round(wouldPay).toLocaleString()} anuales.\n\nBeneficios adicionales CONFOTUR:\n◆ Sin impuesto de transferencia (3%) en primera venta\n◆ Sin ISR sobre rentas turísticas\n◆ Sin impuestos de constitución de sociedad\n◆ ITBIS exento en insumos de construcción (5 años)\n\n📋 Base legal: Ley 158-01, Arts. 2, 4 y 7. Resolución CONFOTUR.\n\n💡 Recomendación: Si aún no tiene CONFOTUR, podemos evaluar si el proyecto califica y gestionar el proceso completo.`
+      );
+    } else if (entityType === "juridica") {
+      // Personas jurídicas y fideicomisos NO tienen exención de IPI
+      const tax = val * TAX_RATES_RD.ipi_rate;
+      setResult({ tax, label: "IPI Anual (Persona Jurídica / Fideicomiso)" });
+      setAiInsight(
+        `📊 Las personas jurídicas y fideicomisos pagan IPI del 1% sobre el valor TOTAL del inmueble, sin exención.\n\nIPI anual: RD$${Math.round(tax).toLocaleString()}\n\n⚠️ Importante (Ley 18-88): A diferencia de las personas físicas, las personas jurídicas NO gozan de la exención de RD$10,695,494.\n\n💡 Recomendación IA:\n◆ Si la propiedad es para uso personal, considere mantenerla a nombre de persona física para aprovechar la exención.\n◆ Si es inversión, evalúe si el proyecto califica para CONFOTUR (Ley 158-01) que elimina completamente el IPI por 15 años.\n◆ El ISA (Impuesto sobre Activos, 1%) es acreditable contra el ISR, revise si aplica.\n\n📋 Base legal: Ley 18-88 sobre IPI. Resolución DDG-AR1-2026-00001.`
+      );
+    } else {
+      const taxable = Math.max(0, val - TAX_RATES_RD.ipi_exempt);
+      const tax = taxable * TAX_RATES_RD.ipi_rate;
+      setResult({ tax, label: "IPI Anual (Persona Física)" });
+      setAiInsight(
+        tax > 0
+          ? `📊 Cálculo IPI 2026 (Persona Física):\n\nValor inmueble(s): RD$${val.toLocaleString()}\nExención 2026: RD$${TAX_RATES_RD.ipi_exempt.toLocaleString()}\nBase imponible: RD$${taxable.toLocaleString()}\nTasa: 1%\nIPI anual: RD$${Math.round(tax).toLocaleString()}\n\n📅 Pago: Dos cuotas iguales (11 marzo y 11 septiembre).\n\n💡 Recomendación IA:\n◆ Si la propiedad está en zona turística, podría calificar para CONFOTUR y eliminar el IPI por 15 años.\n◆ Personas mayores de 65 años con un único inmueble de vivienda pueden estar exentas.\n◆ La exención de RD$10,695,494 aplica al patrimonio TOTAL (suma de todos sus inmuebles).\n\n📋 Base legal: Ley 18-88. Monto exención 2026: Resolución DDG-AR1-2026-00001 (ajuste por inflación).`
+          : `✅ Su patrimonio inmobiliario está por debajo de la exención 2026 de RD$${TAX_RATES_RD.ipi_exempt.toLocaleString()}. No paga IPI este año.\n\n📋 Base legal: Ley 18-88 sobre IPI. Resolución DDG-AR1-2026-00001.\n\n💡 Nota: Este monto se ajusta anualmente por inflación (IPC del Banco Central). Para 2025 era RD$10,190,833.`
+      );
+    }
+  };
+
+  const calculateISR = () => {
+    const monthly = parseFloat(monthlyIncome) || 0;
+    // Deducción TSS (AFP 2.87% + SFS 3.04% = 5.91%) — Ley 87-01
+    const tssMonthly = monthly * TAX_RATES_RD.tss_total_employee;
+    const netMonthly = monthly - tssMonthly;
+    const annual = netMonthly * 12;
+    let tax = 0;
+    let bracket = "";
+    let bracketLabel = "";
+    for (const b of TAX_RATES_RD.isr_personal) {
+      if (annual >= b.min && annual <= b.max) {
+        tax = b.fixed + (annual - (b.min > 0 ? b.min - 0.01 : 0)) * b.rate;
+        bracket = `${b.rate * 100}%`;
+        bracketLabel = b.label;
+        break;
+      }
+    }
+    const monthlyTax = tax / 12;
+    setResult({ tax, label: "ISR Anual Estimado (Persona Física)", bracket, monthlyTax, tssMonthly, netMonthly, annual });
+    if (annual <= 416220) {
+      setAiInsight(
+        `✅ EXENTO de ISR — Art. 296, Código Tributario (Ley 11-92)\n\nSalario bruto mensual: RD$${monthly.toLocaleString()}\nDeducción TSS (5.91%): RD$${Math.round(tssMonthly).toLocaleString()}\nSalario neto mensual: RD$${Math.round(netMonthly).toLocaleString()}\nIngreso neto anual: RD$${Math.round(annual).toLocaleString()}\n\nEl umbral exento es RD$416,220 anuales (RD$34,685 mensuales neto).\n\n📋 Nota: Esta escala se mantiene sin ajuste por inflación desde 2017. El Código Tributario (Art. 327) establece que debería ajustarse anualmente por IPC, pero las leyes de presupuesto lo han suspendido desde 2018.`
+      );
+    } else {
+      setAiInsight(
+        `📊 Cálculo ISR 2026 (Persona Física) — Art. 296, Código Tributario\n\nSalario bruto mensual: RD$${monthly.toLocaleString()}\nDeducción TSS (5.91%): -RD$${Math.round(tssMonthly).toLocaleString()}\nSalario neto gravable mensual: RD$${Math.round(netMonthly).toLocaleString()}\nIngreso neto anual gravable: RD$${Math.round(annual).toLocaleString()}\n\nTasa marginal: ${bracket}\nISR anual: RD$${Math.round(tax).toLocaleString()}\nRetención mensual estimada: RD$${Math.round(monthlyTax).toLocaleString()}\n\n💡 Recomendaciones IA:\n◆ Gastos educativos deducibles: Hasta el equivalente al 10% de su ingreso gravable (Ley 179-09) — propios y de dependientes directos.\n◆ Si tiene propiedades en renta, considere constituir una SRL para optimizar la carga fiscal.\n◆ Intereses hipotecarios pueden ser deducibles bajo ciertas condiciones.\n◆ Regalía pascual está exenta de ISR hasta 1/12 del salario ordinario anual.\n\n📅 Declaración: IR-1 antes del 31 de marzo. Retenciones mensuales: IR-3 antes del día 10 de cada mes.\n📋 Base legal: Ley 11-92, Arts. 296-327. Ley 87-01 (TSS).`
+      );
+    }
+  };
+
+  const calculateTransfer = () => {
+    const val = parseFloat(propertyValue) || 0;
+    const tax = val * TAX_RATES_RD.transfer_tax;
+    if (isConfotur) {
+      setResult({ tax: 0, label: "Impuesto de Transferencia Inmobiliaria", savings: tax });
+      setAiInsight(
+        `🏆 EXENTO — Ley 158-01 (CONFOTUR), Art. 4.\n\nAhorro: RD$${Math.round(tax).toLocaleString()} (3% del valor).\n\n⚠️ Condiciones importantes:\n◆ Solo aplica en la PRIMERA VENTA del inmueble dentro del proyecto CONFOTUR\n◆ El proyecto debe estar clasificado y aprobado por el Consejo de Fomento Turístico\n◆ Si revende la propiedad, el segundo comprador SÍ paga el 3%\n\n💡 Recomendación: Verifique que la certificación CONFOTUR del proyecto esté vigente antes de la compra. Podemos gestionar esta verificación por usted.\n\n📋 Base legal: Ley 158-01, Art. 4 (mod. Ley 195-13). Ley 288-04, Art. 7 (Impuesto de Transferencia).`
+      );
+    } else {
+      setResult({ tax, label: "Impuesto de Transferencia (3%) — Ley 288-04" });
+      setAiInsight(
+        `📊 Impuesto de Transferencia Inmobiliaria 2026:\n\nValor del inmueble: RD$${val.toLocaleString()}\nTasa: 3%\nImpuesto: RD$${Math.round(tax).toLocaleString()}\n\n📅 Se paga al momento del registro de la propiedad en Jurisdicción Inmobiliaria.\n\n💡 Recomendaciones IA:\n◆ Si el proyecto califica para CONFOTUR, este impuesto se elimina completamente en la primera venta.\n◆ Viviendas de bajo costo (hasta RD$5,450,851.12 en 2026) adquiridas mediante préstamo hipotecario a través de fideicomisos pueden estar exentas.\n◆ Programas Mi Vivienda y Familia Feliz ofrecen compensaciones de ITBIS.\n\n📋 Base legal: Ley 288-04, Art. 7. Resolución DDG-AR1-2026-00001 (vivienda bajo costo).`
+      );
+    }
+  };
+
+  const calculateISRCorp = () => {
+    const income = parseFloat(propertyValue) || 0;
+    const tax = income * TAX_RATES_RD.isr_corporate;
+    setResult({ tax, label: "ISR Persona Jurídica (27%)" });
+    setAiInsight(
+      `📊 ISR Persona Jurídica 2026 — Art. 297, Código Tributario\n\nRenta neta imponible: RD$${income.toLocaleString()}\nTasa única: 27%\nISR anual: RD$${Math.round(tax).toLocaleString()}\n\n📅 Declaración: IR-2, dentro de los 120 días después del cierre fiscal.\nAnticipos: Se pagan mensualmente (1/12 del ISR del año anterior).\n\n💡 Recomendaciones IA:\n◆ El ISA (Impuesto sobre Activos, 1%) es acreditable contra el ISR.\n◆ Empresas CONFOTUR están exentas de ISR sobre rentas turísticas.\n◆ Considere el RST si sus ingresos anuales no superan RD$12,068,181.09.\n◆ Gastos deducibles: salarios, alquileres, depreciación, intereses, seguros, etc.\n◆ Retención de 10% sobre dividendos distribuidos (Art. 308 CT).\n\n📋 Base legal: Ley 11-92, Art. 297. Resolución DDG-AR1-2026-00001 (RST).`
+    );
+  };
+
+  const calculateITBIS = () => {
+    const base = parseFloat(propertyValue) || 0;
+    const itbis = base * TAX_RATES_RD.itbis;
+    const total = base + itbis;
+    setResult({ tax: itbis, label: "ITBIS (18%) — Art. 341 Código Tributario" });
+    setAiInsight(
+      `📊 Cálculo ITBIS 2026 — Art. 341, Código Tributario\n\nMonto base: RD$${base.toLocaleString()}\nITBIS (18%): RD$${Math.round(itbis).toLocaleString()}\nTotal con ITBIS: RD$${Math.round(total).toLocaleString()}\n\nPara extraer ITBIS de un total: Divida entre 1.18\nEjemplo: RD$${Math.round(total).toLocaleString()} ÷ 1.18 = RD$${base.toLocaleString()}\n\n📅 Declaración: IT-1, primeros 20 días del mes siguiente.\n\n💡 Notas:\n◆ Tasa reducida 16%: derivados lácteos, café procesado, cacao, azúcares refinados.\n◆ Servicios de alquiler de vivienda están exentos de ITBIS.\n◆ Servicios de salud y educación están exentos.\n◆ CONFOTUR exime del ITBIS en insumos de construcción por 5 años.\n◆ e-CF (Comprobante Fiscal Electrónico) es obligatorio según cronograma DGII.\n\n📋 Base legal: Ley 11-92, Arts. 335-382.`
+    );
+  };
+
+  const calculateRetention = () => {
+    const amount = parseFloat(propertyValue) || 0;
+    const rate = 0.10; // 10% para todos los tipos listados
+    const retention = amount * rate;
+    const typeLabels = {
+      alquileres: "Alquileres a Persona Física",
+      servicios: "Servicios Profesionales (PF)",
+      dividendos: "Dividendos",
+      intereses: "Intereses pagados",
+    };
+    setResult({ tax: retention, label: `Retención ISR — ${typeLabels[entityType] || entityType}` });
+    setAiInsight(
+      `📊 Retención ISR 2026 — ${typeLabels[entityType]}\n\nMonto del pago: RD$${amount.toLocaleString()}\nTasa de retención: 10%\nRetención ISR: RD$${Math.round(retention).toLocaleString()}\nMonto neto a pagar: RD$${Math.round(amount - retention).toLocaleString()}\n\n📅 Declaración: IR-17 anual. Pago: Primeros 10 días del mes siguiente (IR-3).\n\n💡 Detalle por tipo:\n◆ Alquileres PF: Retención 10% (Art. 309 CT)\n◆ Servicios profesionales PF: Retención 10% (Norma 07-2007)\n◆ Dividendos: Retención definitiva 10% (Art. 308 CT)\n◆ Intereses PF: Retención 10% (Art. 309 CT)\n◆ Pagos al exterior: 27% (Art. 305 CT)\n\n📋 Base legal: Ley 11-92, Arts. 305-309. Norma General 07-2007.`
+    );
+  };
+
+  const calculate = () => {
+    if (calcType === "ipi") calculateIPI();
+    else if (calcType === "isr") calculateISR();
+    else if (calcType === "isr_corp") calculateISRCorp();
+    else if (calcType === "itbis") calculateITBIS();
+    else if (calcType === "retention") calculateRetention();
+    else calculateTransfer();
+  };
+
+  return (
+    <section
+      style={{
+        padding: "100px 24px",
+        maxWidth: 1400,
+        margin: "0 auto",
+      }}
+    >
+      <SectionTitle
+        title="Calculadora Fiscal IA"
+        subtitle="Calcula tus impuestos al instante con recomendaciones inteligentes personalizadas"
+      />
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: 32,
+          maxWidth: 1000,
+          margin: "0 auto",
+        }}
+      >
+        {/* Input Panel */}
+        <div
+          style={{
+            background: COLORS.cardBg,
+            border: `1px solid ${COLORS.border}`,
+            padding: 32,
+          }}
+        >
+          <div
+            style={{
+              fontFamily: FONTS.sans,
+              fontSize: 10,
+              letterSpacing: "2px",
+              textTransform: "uppercase",
+              color: COLORS.gold,
+              marginBottom: 24,
+            }}
+          >
+            Tipo de Cálculo
+          </div>
+
+          <div style={{ display: "flex", gap: 8, marginBottom: 24, flexWrap: "wrap" }}>
+            {[
+              { id: "ipi", label: "IPI" },
+              { id: "isr", label: "ISR Personal" },
+              { id: "isr_corp", label: "ISR Empresa" },
+              { id: "transfer", label: "Transferencia" },
+              { id: "itbis", label: "ITBIS" },
+              { id: "retention", label: "Retenciones" },
+            ].map((t) => (
+              <button
+                key={t.id}
+                onClick={() => { setCalcType(t.id); setResult(null); setAiInsight(""); }}
+                style={{
+                  fontFamily: FONTS.sans,
+                  fontSize: 11,
+                  letterSpacing: "1px",
+                  background: calcType === t.id ? COLORS.gold : "transparent",
+                  color: calcType === t.id ? COLORS.black : COLORS.textMuted,
+                  border: `1px solid ${calcType === t.id ? COLORS.gold : COLORS.border}`,
+                  padding: "8px 16px",
+                  cursor: "pointer",
+                  fontWeight: calcType === t.id ? 600 : 400,
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Entity type for IPI */}
+          {calcType === "ipi" && (
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted, display: "block", marginBottom: 8 }}>
+                Tipo de contribuyente
+              </label>
+              <div style={{ display: "flex", gap: 8 }}>
+                {[
+                  { id: "fisica", label: "Persona Física" },
+                  { id: "juridica", label: "Persona Jurídica / Fideicomiso" },
+                ].map((e) => (
+                  <button
+                    key={e.id}
+                    onClick={() => setEntityType(e.id)}
+                    style={{
+                      fontFamily: FONTS.sans,
+                      fontSize: 11,
+                      background: entityType === e.id ? "rgba(201,169,78,0.2)" : "transparent",
+                      color: entityType === e.id ? COLORS.gold : COLORS.textMuted,
+                      border: `1px solid ${entityType === e.id ? COLORS.gold : COLORS.border}`,
+                      padding: "6px 14px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {e.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(calcType === "ipi" || calcType === "transfer") && (
+            <div style={{ marginBottom: 20 }}>
+              <label
+                style={{
+                  fontFamily: FONTS.sans,
+                  fontSize: 12,
+                  color: COLORS.textMuted,
+                  display: "block",
+                  marginBottom: 8,
+                }}
+              >
+                Valor de la Propiedad (RD$)
+              </label>
+              <input
+                type="number"
+                value={propertyValue}
+                onChange={(e) => setPropertyValue(e.target.value)}
+                placeholder="Ej: 15,000,000"
+                style={{
+                  width: "100%",
+                  background: COLORS.darkBg,
+                  border: `1px solid ${COLORS.border}`,
+                  color: COLORS.white,
+                  fontFamily: FONTS.mono,
+                  fontSize: 16,
+                  padding: "12px 16px",
+                  outline: "none",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+          )}
+
+          {calcType === "isr" && (
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted, display: "block", marginBottom: 8 }}>
+                Salario Bruto Mensual (RD$) — antes de TSS
+              </label>
+              <input
+                type="number"
+                value={monthlyIncome}
+                onChange={(e) => setMonthlyIncome(e.target.value)}
+                placeholder="Ej: 85,000"
+                style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.mono, fontSize: 16, padding: "12px 16px", outline: "none", boxSizing: "border-box" }}
+              />
+              <div style={{ fontFamily: FONTS.sans, fontSize: 10, color: COLORS.textMuted, marginTop: 4 }}>
+                Se deducirá automáticamente TSS (AFP 2.87% + SFS 3.04%)
+              </div>
+            </div>
+          )}
+
+          {calcType === "isr_corp" && (
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted, display: "block", marginBottom: 8 }}>
+                Renta Neta Imponible Anual (RD$)
+              </label>
+              <input
+                type="number"
+                value={propertyValue}
+                onChange={(e) => setPropertyValue(e.target.value)}
+                placeholder="Ej: 5,000,000"
+                style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.mono, fontSize: 16, padding: "12px 16px", outline: "none", boxSizing: "border-box" }}
+              />
+            </div>
+          )}
+
+          {calcType === "itbis" && (
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted, display: "block", marginBottom: 8 }}>
+                Monto Base (RD$) — sin ITBIS
+              </label>
+              <input
+                type="number"
+                value={propertyValue}
+                onChange={(e) => setPropertyValue(e.target.value)}
+                placeholder="Ej: 100,000"
+                style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.mono, fontSize: 16, padding: "12px 16px", outline: "none", boxSizing: "border-box" }}
+              />
+            </div>
+          )}
+
+          {calcType === "retention" && (
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted, display: "block", marginBottom: 8 }}>
+                Monto del Pago (RD$)
+              </label>
+              <input
+                type="number"
+                value={propertyValue}
+                onChange={(e) => setPropertyValue(e.target.value)}
+                placeholder="Ej: 50,000"
+                style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.mono, fontSize: 16, padding: "12px 16px", outline: "none", boxSizing: "border-box" }}
+              />
+              <div style={{ marginTop: 12 }}>
+                <label style={{ fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted, display: "block", marginBottom: 8 }}>Tipo de retención</label>
+                <select
+                  value={entityType}
+                  onChange={(e) => setEntityType(e.target.value)}
+                  style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.sans, fontSize: 14, padding: "10px", outline: "none" }}
+                >
+                  <option value="alquileres">Alquileres a Persona Física (10%)</option>
+                  <option value="servicios">Servicios Profesionales a PF (10%)</option>
+                  <option value="dividendos">Dividendos (10%)</option>
+                  <option value="intereses">Intereses (10%)</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {(calcType === "ipi" || calcType === "transfer") && (
+            <div style={{ marginBottom: 24 }}>
+              <label
+                style={{
+                  fontFamily: FONTS.sans,
+                  fontSize: 12,
+                  color: COLORS.textMuted,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  cursor: "pointer",
+                }}
+              >
+                <div
+                  onClick={() => setIsConfotur(!isConfotur)}
+                  style={{
+                    width: 44,
+                    height: 24,
+                    borderRadius: 12,
+                    background: isConfotur ? COLORS.gold : COLORS.border,
+                    position: "relative",
+                    transition: "all 0.3s ease",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 18,
+                      height: 18,
+                      borderRadius: 9,
+                      background: COLORS.white,
+                      position: "absolute",
+                      top: 3,
+                      left: isConfotur ? 23 : 3,
+                      transition: "all 0.3s ease",
+                    }}
+                  />
+                </div>
+                ¿Proyecto CONFOTUR? (Ley 158-01)
+              </label>
+            </div>
+          )}
+
+          <button
+            onClick={calculate}
+            style={{
+              width: "100%",
+              fontFamily: FONTS.sans,
+              fontSize: 13,
+              letterSpacing: "2px",
+              textTransform: "uppercase",
+              background: `linear-gradient(135deg, ${COLORS.gold}, ${COLORS.goldDark})`,
+              color: COLORS.black,
+              border: "none",
+              padding: "16px",
+              cursor: "pointer",
+              fontWeight: 600,
+            }}
+          >
+            🤖 Calcular con IA
+          </button>
+
+          <div style={{ marginTop: 12, fontFamily: FONTS.sans, fontSize: 10, color: COLORS.textMuted, textAlign: "center", lineHeight: 1.5 }}>
+            Fuente: DGII · Ley 11-92 · Resolución DDG-AR1-2026-00001
+            <br />Datos actualizados al 28 de febrero 2026
+          </div>
+        </div>
+
+        {/* Results Panel */}
+        <div
+          style={{
+            background: COLORS.cardBg,
+            border: `1px solid ${COLORS.border}`,
+            padding: 32,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+          }}
+        >
+          {result ? (
+            <>
+              <div
+                style={{
+                  fontFamily: FONTS.sans,
+                  fontSize: 10,
+                  letterSpacing: "2px",
+                  textTransform: "uppercase",
+                  color: COLORS.gold,
+                  marginBottom: 8,
+                }}
+              >
+                {result.label}
+              </div>
+              <div
+                style={{
+                  fontFamily: FONTS.display,
+                  fontSize: 48,
+                  color: result.tax === 0 ? COLORS.success : COLORS.white,
+                  fontWeight: 700,
+                  marginBottom: 8,
+                }}
+              >
+                RD${Math.round(result.tax).toLocaleString()}
+              </div>
+              {result.savings > 0 && (
+                <div
+                  style={{
+                    fontFamily: FONTS.sans,
+                    fontSize: 14,
+                    color: COLORS.success,
+                    marginBottom: 16,
+                  }}
+                >
+                  💰 Ahorro CONFOTUR: RD${Math.round(result.savings).toLocaleString()}
+                </div>
+              )}
+              {result.bracket && (
+                <div style={{ fontFamily: FONTS.sans, fontSize: 14, color: COLORS.textMuted, marginBottom: 8 }}>
+                  Tasa marginal: {result.bracket}
+                </div>
+              )}
+              {result.monthlyTax !== undefined && (
+                <div style={{ fontFamily: FONTS.mono, fontSize: 13, color: COLORS.textLight, marginBottom: 8, padding: "12px", background: COLORS.darkBg }}>
+                  <div>Retención mensual: RD${Math.round(result.monthlyTax).toLocaleString()}</div>
+                  <div style={{ marginTop: 4, fontSize: 11, color: COLORS.textMuted }}>
+                    TSS mensual: RD${Math.round(result.tssMonthly).toLocaleString()} | Neto gravable: RD${Math.round(result.netMonthly).toLocaleString()}/mes
+                  </div>
+                </div>
+              )}
+              {aiInsight && (
+                <div
+                  style={{
+                    background: "rgba(201,169,78,0.08)",
+                    border: `1px solid rgba(201,169,78,0.2)`,
+                    padding: 20,
+                    marginTop: 16,
+                  }}
+                >
+                  <div style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "2px", color: COLORS.gold, marginBottom: 8, textTransform: "uppercase" }}>
+                    Recomendación IA
+                  </div>
+                  <p style={{ fontFamily: FONTS.body, fontSize: 14, color: COLORS.textLight, lineHeight: 1.7 }}>{aiInsight}</p>
+                </div>
+              )}
+            </>
+          ) : (
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontSize: 64, marginBottom: 16 }}>🤖</div>
+              <p style={{ fontFamily: FONTS.body, fontSize: 18, color: COLORS.textMuted, lineHeight: 1.6 }}>
+                Ingresa los datos y nuestra IA calculará tus impuestos con recomendaciones personalizadas
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+const CRMSection = () => {
+  const [clients, setClients] = useState(CRM_CLIENTS);
+  const [selectedClient, setSelectedClient] = useState(null);
+  const [filterType, setFilterType] = useState("Todos");
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newClient, setNewClient] = useState({ name: "", email: "", phone: "", type: "Comprador", interest: "", value: "", notes: "" });
+
+  const types = ["Todos", ...new Set(clients.map((c) => c.type))];
+  const filtered = filterType === "Todos" ? clients : clients.filter((c) => c.type === filterType);
+
+  const statusColors = {
+    Activo: COLORS.success,
+    Negociando: COLORS.gold,
+    "En proceso": COLORS.blue,
+    Lead: COLORS.textMuted,
+  };
+
+  const addClient = () => {
+    if (!newClient.name) return;
+    setClients([
+      ...clients,
+      {
+        ...newClient,
+        id: clients.length + 1,
+        status: "Lead",
+        lastContact: "Ahora",
+      },
+    ]);
+    setNewClient({ name: "", email: "", phone: "", type: "Comprador", interest: "", value: "", notes: "" });
+    setShowAddForm(false);
+  };
+
+  return (
+    <section style={{ padding: "100px 24px", maxWidth: 1400, margin: "0 auto" }}>
+      <SectionTitle title="CRM — Gestión de Clientes" subtitle="Administra tus clientes, leads y oportunidades de negocio" />
+
+      {/* Summary Cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16, marginBottom: 32 }}>
+        {[
+          { label: "Total Clientes", val: clients.length, color: COLORS.white },
+          { label: "Activos", val: clients.filter((c) => c.status === "Activo").length, color: COLORS.success },
+          { label: "Negociando", val: clients.filter((c) => c.status === "Negociando").length, color: COLORS.gold },
+          { label: "Leads", val: clients.filter((c) => c.status === "Lead").length, color: COLORS.blue },
+        ].map((s, i) => (
+          <div key={i} style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 20, textAlign: "center" }}>
+            <div style={{ fontFamily: FONTS.display, fontSize: 36, color: s.color, fontWeight: 700 }}>{s.val}</div>
+            <div style={{ fontFamily: FONTS.sans, fontSize: 10, color: COLORS.textMuted, letterSpacing: "2px", textTransform: "uppercase" }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Toolbar */}
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "space-between", marginBottom: 24, alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {types.map((t) => (
+            <button
+              key={t}
+              onClick={() => setFilterType(t)}
+              style={{
+                fontFamily: FONTS.sans,
+                fontSize: 11,
+                letterSpacing: "1px",
+                background: filterType === t ? COLORS.gold : "transparent",
+                color: filterType === t ? COLORS.black : COLORS.textMuted,
+                border: `1px solid ${filterType === t ? COLORS.gold : COLORS.border}`,
+                padding: "8px 16px",
+                cursor: "pointer",
+              }}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={() => setShowAddForm(!showAddForm)}
+          style={{
+            fontFamily: FONTS.sans,
+            fontSize: 12,
+            letterSpacing: "1px",
+            background: COLORS.gold,
+            color: COLORS.black,
+            border: "none",
+            padding: "10px 24px",
+            cursor: "pointer",
+            fontWeight: 600,
+          }}
+        >
+          + Nuevo Cliente
+        </button>
+      </div>
+
+      {/* Add Client Form */}
+      {showAddForm && (
+        <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.gold}`, padding: 32, marginBottom: 24 }}>
+          <h4 style={{ fontFamily: FONTS.display, fontSize: 20, color: COLORS.white, marginBottom: 20 }}>Nuevo Cliente</h4>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+            {[
+              { key: "name", label: "Nombre", ph: "Nombre completo" },
+              { key: "email", label: "Email", ph: "email@ejemplo.com" },
+              { key: "phone", label: "Teléfono", ph: "+1 809-XXX-XXXX" },
+              { key: "interest", label: "Interés", ph: "¿Qué busca?" },
+              { key: "value", label: "Valor estimado", ph: "$XXX,XXX" },
+            ].map((field) => (
+              <div key={field.key}>
+                <label style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, display: "block", marginBottom: 4 }}>{field.label}</label>
+                <input
+                  value={newClient[field.key]}
+                  onChange={(e) => setNewClient({ ...newClient, [field.key]: e.target.value })}
+                  placeholder={field.ph}
+                  style={{
+                    width: "100%",
+                    background: COLORS.darkBg,
+                    border: `1px solid ${COLORS.border}`,
+                    color: COLORS.white,
+                    fontFamily: FONTS.sans,
+                    fontSize: 14,
+                    padding: "10px 14px",
+                    outline: "none",
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+            ))}
+            <div>
+              <label style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, display: "block", marginBottom: 4 }}>Tipo</label>
+              <select
+                value={newClient.type}
+                onChange={(e) => setNewClient({ ...newClient, type: e.target.value })}
+                style={{
+                  width: "100%",
+                  background: COLORS.darkBg,
+                  border: `1px solid ${COLORS.border}`,
+                  color: COLORS.white,
+                  fontFamily: FONTS.sans,
+                  fontSize: 14,
+                  padding: "10px 14px",
+                  outline: "none",
+                }}
+              >
+                {["Comprador", "Inversionista", "Iguala", "Constitución", "Renta"].map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <label style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, display: "block", marginBottom: 4 }}>Notas</label>
+            <textarea
+              value={newClient.notes}
+              onChange={(e) => setNewClient({ ...newClient, notes: e.target.value })}
+              placeholder="Notas sobre el cliente..."
+              rows={3}
+              style={{
+                width: "100%",
+                background: COLORS.darkBg,
+                border: `1px solid ${COLORS.border}`,
+                color: COLORS.white,
+                fontFamily: FONTS.sans,
+                fontSize: 14,
+                padding: "10px 14px",
+                outline: "none",
+                resize: "vertical",
+                boxSizing: "border-box",
+              }}
+            />
+          </div>
+          <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
+            <button onClick={addClient} style={{ fontFamily: FONTS.sans, fontSize: 12, background: COLORS.gold, color: COLORS.black, border: "none", padding: "10px 32px", cursor: "pointer", fontWeight: 600 }}>
+              Guardar
+            </button>
+            <button onClick={() => setShowAddForm(false)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: "transparent", color: COLORS.textMuted, border: `1px solid ${COLORS.border}`, padding: "10px 32px", cursor: "pointer" }}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Client List */}
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr>
+              {["Cliente", "Tipo", "Estado", "Interés", "Valor", "Último Contacto"].map((h) => (
+                <th
+                  key={h}
+                  style={{
+                    fontFamily: FONTS.sans,
+                    fontSize: 10,
+                    letterSpacing: "2px",
+                    textTransform: "uppercase",
+                    color: COLORS.gold,
+                    textAlign: "left",
+                    padding: "12px 16px",
+                    borderBottom: `1px solid ${COLORS.border}`,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((client) => (
+              <tr
+                key={client.id}
+                onClick={() => setSelectedClient(selectedClient?.id === client.id ? null : client)}
+                style={{ cursor: "pointer", background: selectedClient?.id === client.id ? "rgba(201,169,78,0.05)" : "transparent" }}
+              >
+                <td style={{ padding: "14px 16px", borderBottom: `1px solid ${COLORS.border}` }}>
+                  <div style={{ fontFamily: FONTS.sans, fontSize: 14, color: COLORS.white, fontWeight: 500 }}>{client.name}</div>
+                  <div style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted }}>{client.email}</div>
+                </td>
+                <td style={{ padding: "14px 16px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textLight }}>{client.type}</td>
+                <td style={{ padding: "14px 16px", borderBottom: `1px solid ${COLORS.border}` }}>
+                  <span
+                    style={{
+                      fontFamily: FONTS.sans,
+                      fontSize: 10,
+                      letterSpacing: "1px",
+                      textTransform: "uppercase",
+                      color: statusColors[client.status] || COLORS.textMuted,
+                      background: `${statusColors[client.status] || COLORS.textMuted}15`,
+                      padding: "4px 10px",
+                    }}
+                  >
+                    {client.status}
+                  </span>
+                </td>
+                <td style={{ padding: "14px 16px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textLight }}>{client.interest}</td>
+                <td style={{ padding: "14px 16px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.mono, fontSize: 13, color: COLORS.gold }}>{client.value}</td>
+                <td style={{ padding: "14px 16px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted }}>{client.lastContact}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Client Detail */}
+      {selectedClient && (
+        <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.gold}`, padding: 32, marginTop: 24 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", flexWrap: "wrap", gap: 16 }}>
+            <div>
+              <h3 style={{ fontFamily: FONTS.display, fontSize: 24, color: COLORS.white, marginBottom: 4 }}>{selectedClient.name}</h3>
+              <div style={{ fontFamily: FONTS.sans, fontSize: 13, color: COLORS.textMuted }}>
+                {selectedClient.email} · {selectedClient.phone}
+              </div>
+            </div>
+            <span style={{ fontFamily: FONTS.sans, fontSize: 11, color: statusColors[selectedClient.status], background: `${statusColors[selectedClient.status]}15`, padding: "6px 16px", letterSpacing: "1px", textTransform: "uppercase" }}>
+              {selectedClient.status}
+            </span>
+          </div>
+          <div style={{ marginTop: 20, padding: 16, background: COLORS.darkBg, borderLeft: `3px solid ${COLORS.gold}` }}>
+            <div style={{ fontFamily: FONTS.sans, fontSize: 10, color: COLORS.gold, letterSpacing: "2px", textTransform: "uppercase", marginBottom: 8 }}>Notas</div>
+            <p style={{ fontFamily: FONTS.body, fontSize: 15, color: COLORS.textLight, lineHeight: 1.6 }}>{selectedClient.notes}</p>
+          </div>
+          <div style={{ marginTop: 16, padding: 16, background: "rgba(201,169,78,0.05)", border: `1px solid rgba(201,169,78,0.15)` }}>
+            <div style={{ fontFamily: FONTS.sans, fontSize: 10, color: COLORS.gold, letterSpacing: "2px", textTransform: "uppercase", marginBottom: 8 }}>
+              🤖 Sugerencia IA de Venta Cruzada
+            </div>
+            <p style={{ fontFamily: FONTS.body, fontSize: 14, color: COLORS.textLight, lineHeight: 1.6 }}>
+              {selectedClient.type === "Comprador"
+                ? "Este cliente está buscando propiedad. Ofrécele: Constitución de SRL para la compra + Iguala mensual + Gestión CONFOTUR. Valor potencial del paquete: +RD$80,000."
+                : selectedClient.type === "Inversionista"
+                ? "Inversionista activo. Sugiere: Portfolio de propiedades CONFOTUR + Administración de rentas + Asesoría fiscal internacional. Cross-sell de alto valor."
+                : selectedClient.type === "Iguala"
+                ? "Cliente de iguala mensual. Oportunidad: Ofrece consultoría de inversión inmobiliaria + Gestión de nuevas propiedades. Aumento potencial de 40% en facturación."
+                : "Cliente en proceso de constitución. Siguiente paso: Ofrecer iguala mensual + Asesoría CONFOTUR si tiene propiedades turísticas."}
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};
+
+const ContractGenerator = () => {
+  const [contractType, setContractType] = useState("");
+  const [formData, setFormData] = useState({
+    vendedor: "", comprador: "", cedula_vendedor: "", cedula_comprador: "",
+    propiedad: "", ubicacion: "", precio: "", moneda: "USD", fecha: "",
+    plazo: "", condiciones: "", empresa_nombre: "", empresa_tipo: "SRL",
+    socios: "", capital: "", objeto_social: "",
+    arrendador: "", arrendatario: "", canon: "", duracion: "", deposito: "",
+  });
+  const [generatedContract, setGeneratedContract] = useState("");
+  const [generating, setGenerating] = useState(false);
+
+  const contractTypes = [
+    { id: "compraventa", label: "Compraventa Inmobiliaria", icon: "🏠", desc: "Contrato de venta de propiedad con cláusulas CONFOTUR" },
+    { id: "arrendamiento", label: "Arrendamiento", icon: "📋", desc: "Contrato de alquiler largo plazo" },
+    { id: "renta_corta", label: "Renta Corta / Airbnb", icon: "🌴", desc: "Acuerdo de renta vacacional" },
+    { id: "constitucion", label: "Acta Constitutiva", icon: "🏗️", desc: "Documento de constitución de empresa" },
+    { id: "administracion", label: "Administración de Propiedad", icon: "🔑", desc: "Contrato de gestión inmobiliaria" },
+    { id: "iguala", label: "Contrato de Iguala", icon: "📊", desc: "Acuerdo de servicios contables mensuales" },
+  ];
+
+  const generateContract = () => {
+    if (!contractType) return;
+    setGenerating(true);
+    setTimeout(() => {
+      const today = new Date().toLocaleDateString("es-DO", { year: "numeric", month: "long", day: "numeric" });
+      const templates = {
+        compraventa: `CONTRATO DE COMPRAVENTA DE INMUEBLE\n══════════════════════════════════════\n\nEn la ciudad de Punta Cana, Provincia La Altagracia, República Dominicana, a los ${today}.\n\nENTRE: ${formData.vendedor || "[NOMBRE DEL VENDEDOR]"}, portador(a) de la Cédula de Identidad y Electoral No. ${formData.cedula_vendedor || "[CÉDULA]"}, quien en lo adelante se denominará "EL VENDEDOR".\n\nY: ${formData.comprador || "[NOMBRE DEL COMPRADOR]"}, portador(a) de la Cédula/Pasaporte No. ${formData.cedula_comprador || "[CÉDULA/PASAPORTE]"}, quien en lo adelante se denominará "EL COMPRADOR".\n\nHAN CONVENIDO Y PACTADO LO SIGUIENTE:\n\nARTÍCULO 1 — OBJETO DEL CONTRATO\nEL VENDEDOR vende, cede y transfiere a EL COMPRADOR, quien acepta y adquiere, el inmueble identificado como: ${formData.propiedad || "[DESCRIPCIÓN DE LA PROPIEDAD]"}, ubicado en ${formData.ubicacion || "[UBICACIÓN]"}, Punta Cana, República Dominicana.\n\nARTÍCULO 2 — PRECIO Y FORMA DE PAGO\nEl precio convenido de la presente venta es de ${formData.precio || "[MONTO]"} ${formData.moneda} (${formData.moneda === "USD" ? "Dólares de los Estados Unidos de América" : "Pesos Dominicanos"}), pagaderos de la siguiente forma:\n${formData.condiciones || "a) 30% a la firma del presente contrato como depósito de reserva.\nb) 70% restante al momento de la firma del contrato definitivo ante Notario Público."}\n\nARTÍCULO 3 — BENEFICIOS FISCALES CONFOTUR\nLas partes reconocen que este inmueble se encuentra dentro de un proyecto clasificado bajo la Ley 158-01 (CONFOTUR), modificada por la Ley 195-13, lo cual otorga al COMPRADOR (como primer adquiriente):\na) Exención del Impuesto de Transferencia (3%) sobre derechos inmobiliarios — Art. 4, Ley 158-01.\nb) Exención del IPI (Impuesto al Patrimonio Inmobiliario) por un período de hasta 15 años — Art. 7, Ley 195-13.\nc) Exención del ISR sobre rentas derivadas de actividades turísticas.\n\nARTÍCULO 4 — OBLIGACIONES DEL VENDEDOR\na) Entregar al COMPRADOR un título de propiedad limpio y libre de gravámenes.\nb) Facilitar toda la documentación necesaria para el registro ante la Jurisdicción Inmobiliaria.\nc) Proveer certificación CONFOTUR vigente del proyecto.\n\nARTÍCULO 5 — OBLIGACIONES DEL COMPRADOR\na) Pagar el precio en la forma y plazos estipulados.\nb) Asumir los gastos de legalización y registro.\nc) Cumplir con las normativas del proyecto.\n\nARTÍCULO 6 — CLÁUSULA PENAL\nEn caso de incumplimiento por cualquiera de las partes, la parte incumplidora pagará a la otra una penalidad equivalente al 10% del precio de venta.\n\nARTÍCULO 7 — JURISDICCIÓN\nPara cualquier controversia, las partes se someten a los tribunales competentes de la Provincia La Altagracia, República Dominicana.\n\nARTÍCULO 8 — DISPOSICIONES GENERALES\nEl presente contrato se rige por el Código Civil Dominicano, la Ley 108-05 de Registro Inmobiliario, la Ley 158-01 (CONFOTUR) y demás legislación aplicable.\n\nFirmado en dos (2) originales de igual tenor y efecto.\n\n\n_________________________          _________________________\nEL VENDEDOR                        EL COMPRADOR\n${formData.vendedor || "[Nombre]"}              ${formData.comprador || "[Nombre]"}\nCédula: ${formData.cedula_vendedor || "[Cédula]"}        Cédula: ${formData.cedula_comprador || "[Cédula]"}\n\n\nPREPARADO POR: InmoFiscal SRL — Punta Cana, RD\nNota: Este documento es un modelo de referencia. Se recomienda revisión por abogado antes de la firma.`,
+
+        arrendamiento: `CONTRATO DE ARRENDAMIENTO DE INMUEBLE\n══════════════════════════════════════\n\nEn Punta Cana, República Dominicana, a los ${today}.\n\nENTRE: ${formData.arrendador || "[ARRENDADOR]"} — "EL ARRENDADOR"\nY: ${formData.arrendatario || "[ARRENDATARIO]"} — "EL ARRENDATARIO"\n\nARTÍCULO 1 — OBJETO\nEL ARRENDADOR cede en alquiler el inmueble: ${formData.propiedad || "[PROPIEDAD]"}, ubicado en ${formData.ubicacion || "[UBICACIÓN]"}.\n\nARTÍCULO 2 — DURACIÓN\nEl presente contrato tendrá una duración de ${formData.duracion || "12 meses"}, iniciando el ${formData.fecha || "[FECHA]"}.\n\nARTÍCULO 3 — CANON DE ARRENDAMIENTO\nEl canon mensual es de ${formData.canon || "[MONTO]"} ${formData.moneda}, pagadero los primeros 5 días de cada mes.\n\nARTÍCULO 4 — DEPÓSITO DE GARANTÍA\nEL ARRENDATARIO entrega ${formData.deposito || "un (1) mes"} de depósito, equivalente a ${formData.canon || "[MONTO]"} ${formData.moneda}, reembolsable al término del contrato.\n\nARTÍCULO 5 — OBLIGACIONES FISCALES\na) EL ARRENDADOR es responsable del pago del ISR sobre rentas de alquiler.\nb) Retención de 10% aplicable si EL ARRENDADOR es persona física (Art. 309, Código Tributario).\nc) EL ARRENDADOR es responsable del IPI si corresponde.\n\nARTÍCULO 6 — USO DEL INMUEBLE\nEl inmueble será utilizado exclusivamente como vivienda/oficina. Queda prohibido el subarrendamiento sin autorización escrita.\n\nARTÍCULO 7 — MANTENIMIENTO\na) Reparaciones mayores: a cargo del ARRENDADOR.\nb) Reparaciones menores y mantenimiento ordinario: a cargo del ARRENDATARIO.\n\nARTÍCULO 8 — TERMINACIÓN ANTICIPADA\nCualquier parte puede terminar con 60 días de aviso previo por escrito.\n\n\n_________________________          _________________________\nEL ARRENDADOR                      EL ARRENDATARIO\n\nPREPARADO POR: InmoFiscal SRL`,
+
+        renta_corta: `ACUERDO DE RENTA VACACIONAL / CORTA ESTANCIA\n══════════════════════════════════════\n\nFecha: ${today}\nPropiedad: ${formData.propiedad || "[PROPIEDAD]"}\nUbicación: ${formData.ubicacion || "[UBICACIÓN]"}, Punta Cana, RD\n\nPROPIETARIO: ${formData.arrendador || "[PROPIETARIO]"}\nHUÉSPED: ${formData.arrendatario || "[HUÉSPED]"}\n\n1. PERÍODO: ${formData.fecha || "[CHECK-IN]"} al ${formData.plazo || "[CHECK-OUT]"}\n2. TARIFA: ${formData.canon || "[TARIFA]"} ${formData.moneda}/noche\n3. DEPÓSITO DE SEGURIDAD: ${formData.deposito || "USD $500"}\n\n4. REGLAS DE LA PROPIEDAD:\n◆ Check-in: 3:00 PM / Check-out: 11:00 AM\n◆ Capacidad máxima según reserva\n◆ No se permiten fiestas o eventos sin autorización\n◆ No fumar dentro de la propiedad\n\n5. CANCELACIÓN:\n◆ 30+ días antes: Reembolso completo\n◆ 15-29 días: 50% de reembolso\n◆ Menos de 15 días: Sin reembolso\n\n6. ASPECTOS FISCALES (Nota informativa):\n◆ Rentas de corta estancia pueden estar sujetas a ISR\n◆ Propiedades CONFOTUR: exención de ISR sobre rentas turísticas (Ley 158-01)\n◆ ITBIS no aplica sobre alquileres de vivienda\n\nAdministrado por: InmoFiscal SRL — Punta Cana`,
+
+        constitucion: `ACTA CONSTITUTIVA DE ${formData.empresa_nombre || "[NOMBRE DE LA EMPRESA]"} ${formData.empresa_tipo}\n══════════════════════════════════════\n\nEn Punta Cana, Provincia La Altagracia, República Dominicana, a los ${today}.\n\nComparecen los señores:\n${formData.socios || "[LISTA DE SOCIOS CON CÉDULAS Y APORTES]"}\n\nQuienes han convenido constituir una sociedad comercial de tipo ${formData.empresa_tipo} bajo las siguientes condiciones:\n\nARTÍCULO 1 — DENOMINACIÓN\nLa sociedad se denominará "${formData.empresa_nombre || "[NOMBRE]"} ${formData.empresa_tipo}".\n\nARTÍCULO 2 — OBJETO SOCIAL\n${formData.objeto_social || "Actividades inmobiliarias, gestión de propiedades, rentas turísticas, asesoría fiscal y contable, y cualquier actividad lícita de comercio."}\n\nARTÍCULO 3 — DOMICILIO\nPunta Cana, Provincia La Altagracia, República Dominicana.\n\nARTÍCULO 4 — DURACIÓN\nLa sociedad tendrá una duración indefinida.\n\nARTÍCULO 5 — CAPITAL SOCIAL\nEl capital social es de ${formData.capital || "RD$100,000.00"}, dividido en partes sociales de RD$100.00 cada una.\n\nARTÍCULO 6 — ADMINISTRACIÓN\nLa sociedad será administrada por un Gerente designado por asamblea de socios.\n\nARTÍCULO 7 — EJERCICIO FISCAL\nDel 1 de enero al 31 de diciembre de cada año.\n\nARTÍCULO 8 — OBLIGACIONES FISCALES\na) ISR corporativo: 27% sobre renta neta (Art. 297, Ley 11-92)\nb) ITBIS: 18% sobre servicios gravados\nc) Declaración anual IR-2\nd) Anticipos mensuales de ISR\ne) Reportes 606, 607 a la DGII\nf) TSS para empleados (Ley 87-01)\n\nARTÍCULO 9 — REGISTRO\nEsta acta será registrada en:\na) Cámara de Comercio y Producción (Registro Mercantil)\nb) DGII (obtención de RNC)\nc) TSS (Tesorería de la Seguridad Social)\n\nNOTA: Si la sociedad se dedica a actividades turísticas en polos clasificados, puede solicitar exenciones bajo la Ley 158-01 (CONFOTUR).\n\nFirmado por los socios constituyentes.\n\nPREPARADO POR: InmoFiscal SRL`,
+
+        administracion: `CONTRATO DE ADMINISTRACIÓN DE PROPIEDAD\n══════════════════════════════════════\n\nFecha: ${today}\n\nPROPIETARIO: ${formData.vendedor || "[PROPIETARIO]"}\nADMINISTRADOR: InmoFiscal SRL, RNC [000-000000-0]\n\n1. PROPIEDAD: ${formData.propiedad || "[PROPIEDAD]"} — ${formData.ubicacion || "[UBICACIÓN]"}\n\n2. SERVICIOS DE ADMINISTRACIÓN:\n◆ Marketing en plataformas (Airbnb, Booking, VRBO)\n◆ Gestión de reservas y calendario\n◆ Check-in / Check-out de huéspedes\n◆ Limpieza y mantenimiento\n◆ Atención al huésped 24/7\n◆ Reportes mensuales de ingresos\n◆ Optimización dinámica de precios\n◆ Gestión de reseñas\n\n3. COMISIÓN: ${formData.precio || "15%"} del ingreso bruto de renta\n\n4. OBLIGACIONES FISCALES (gestionadas por InmoFiscal):\n◆ Declaración de ingresos por renta\n◆ Retención de ISR 10% si aplica\n◆ Gestión de exención CONFOTUR si la propiedad califica\n◆ Reportes para declaración anual del propietario\n\n5. DURACIÓN: ${formData.duracion || "12 meses"}, renovable automáticamente.\n\n6. TERMINACIÓN: 30 días de aviso previo por escrito.\n\nInmoFiscal SRL — Punta Cana, República Dominicana`,
+
+        iguala: `CONTRATO DE SERVICIOS DE IGUALA IMPOSITIVA\n══════════════════════════════════════\n\nFecha: ${today}\n\nCLIENTE: ${formData.comprador || "[CLIENTE]"}\nRNC/Cédula: ${formData.cedula_comprador || "[RNC/CÉDULA]"}\nPRESTADOR: InmoFiscal SRL\n\n1. SERVICIOS INCLUIDOS:\n◆ Declaración mensual de ITBIS (IT-1)\n◆ Declaración de retenciones (IR-17 anual, IR-3 mensual)\n◆ Envío de reportes 606, 607, 608 a la DGII\n◆ Gestión de nómina y TSS mensual\n◆ Declaración anual de ISR (IR-1 o IR-2)\n◆ Asesoría fiscal continua\n◆ Auditoría preventiva trimestral\n\n2. HONORARIOS: ${formData.precio || "RD$25,000"}/mes + ITBIS\n\n3. FORMA DE PAGO: Primeros 5 días de cada mes.\n\n4. DURACIÓN: ${formData.duracion || "12 meses"}, renovable.\n\n5. RESPONSABILIDADES DEL CLIENTE:\n◆ Entregar documentación contable a tiempo\n◆ Informar de nuevas operaciones o cambios\n◆ Mantener comprobantes fiscales (e-CF) organizados\n\n6. BASE LEGAL DE OBLIGACIONES:\n◆ ISR: Ley 11-92, Arts. 296-309\n◆ ITBIS: Ley 11-92, Arts. 335-382\n◆ TSS: Ley 87-01\n◆ e-CF: Ley 32-23 de Facturación Electrónica\n\nInmoFiscal SRL — Tu Aliado Fiscal en Punta Cana`,
+      };
+
+      setGeneratedContract(templates[contractType] || "Seleccione un tipo de contrato.");
+      setGenerating(false);
+    }, 1500);
+  };
+
+  const updateField = (key, value) => setFormData(prev => ({ ...prev, [key]: value }));
+
+  const fieldsByType = {
+    compraventa: [
+      { key: "vendedor", label: "Vendedor (nombre completo)", ph: "Juan Pérez" },
+      { key: "cedula_vendedor", label: "Cédula Vendedor", ph: "001-0000000-0" },
+      { key: "comprador", label: "Comprador (nombre completo)", ph: "Sarah Johnson" },
+      { key: "cedula_comprador", label: "Cédula/Pasaporte Comprador", ph: "AB1234567" },
+      { key: "propiedad", label: "Descripción de la propiedad", ph: "Penthouse 3 hab, Torre A" },
+      { key: "ubicacion", label: "Ubicación", ph: "Cap Cana, Punta Cana" },
+      { key: "precio", label: "Precio de venta", ph: "850,000" },
+      { key: "condiciones", label: "Condiciones de pago (opcional)", ph: "30% reserva, 70% al cierre" },
+    ],
+    arrendamiento: [
+      { key: "arrendador", label: "Arrendador", ph: "Nombre completo" },
+      { key: "arrendatario", label: "Arrendatario", ph: "Nombre completo" },
+      { key: "propiedad", label: "Propiedad", ph: "Apt 2-B, Condo Sol" },
+      { key: "ubicacion", label: "Ubicación", ph: "Bávaro, Punta Cana" },
+      { key: "canon", label: "Canon mensual", ph: "2,500" },
+      { key: "duracion", label: "Duración", ph: "12 meses" },
+      { key: "deposito", label: "Depósito", ph: "1 mes" },
+      { key: "fecha", label: "Fecha de inicio", ph: "1 de marzo 2026" },
+    ],
+    renta_corta: [
+      { key: "arrendador", label: "Propietario", ph: "Nombre completo" },
+      { key: "arrendatario", label: "Huésped", ph: "Nombre del huésped" },
+      { key: "propiedad", label: "Propiedad", ph: "Suite Ocean View" },
+      { key: "ubicacion", label: "Ubicación", ph: "Bávaro Beach" },
+      { key: "canon", label: "Tarifa por noche", ph: "180" },
+      { key: "fecha", label: "Check-in", ph: "15 de marzo 2026" },
+      { key: "plazo", label: "Check-out", ph: "22 de marzo 2026" },
+      { key: "deposito", label: "Depósito de seguridad", ph: "USD $500" },
+    ],
+    constitucion: [
+      { key: "empresa_nombre", label: "Nombre de la empresa", ph: "Mi Empresa" },
+      { key: "empresa_tipo", label: "Tipo (SRL/EIRL/SAS)", ph: "SRL" },
+      { key: "socios", label: "Socios y aportes", ph: "Juan Pérez - 60%, María López - 40%" },
+      { key: "capital", label: "Capital social", ph: "RD$100,000" },
+      { key: "objeto_social", label: "Objeto social", ph: "Actividades inmobiliarias..." },
+    ],
+    administracion: [
+      { key: "vendedor", label: "Propietario", ph: "Nombre completo" },
+      { key: "propiedad", label: "Propiedad", ph: "Condo Resort Unit 305" },
+      { key: "ubicacion", label: "Ubicación", ph: "Bávaro, Punta Cana" },
+      { key: "precio", label: "Comisión (%)", ph: "15%" },
+      { key: "duracion", label: "Duración del contrato", ph: "12 meses" },
+    ],
+    iguala: [
+      { key: "comprador", label: "Cliente / Empresa", ph: "Empresa XYZ SRL" },
+      { key: "cedula_comprador", label: "RNC / Cédula", ph: "000-000000-0" },
+      { key: "precio", label: "Honorario mensual", ph: "RD$25,000" },
+      { key: "duracion", label: "Duración", ph: "12 meses" },
+    ],
+  };
+
+  return (
+    <section style={{ padding: "100px 24px", maxWidth: 1400, margin: "0 auto" }}>
+      <SectionTitle title="Generador de Contratos IA" subtitle="Genera contratos profesionales con cláusulas fiscales actualizadas 2026 en segundos" />
+
+      {/* Contract Type Selection */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16, marginBottom: 40 }}>
+        {contractTypes.map(ct => (
+          <div
+            key={ct.id}
+            onClick={() => { setContractType(ct.id); setGeneratedContract(""); }}
+            style={{
+              background: contractType === ct.id ? "rgba(201,169,78,0.15)" : COLORS.cardBg,
+              border: `1px solid ${contractType === ct.id ? COLORS.gold : COLORS.border}`,
+              padding: 20, cursor: "pointer", textAlign: "center", transition: "all 0.3s ease",
+            }}
+          >
+            <div style={{ fontSize: 32, marginBottom: 8 }}>{ct.icon}</div>
+            <div style={{ fontFamily: FONTS.sans, fontSize: 13, color: contractType === ct.id ? COLORS.gold : COLORS.white, fontWeight: 600 }}>{ct.label}</div>
+            <div style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, marginTop: 4 }}>{ct.desc}</div>
+          </div>
+        ))}
+      </div>
+
+      {contractType && (
+        <div style={{ display: "grid", gridTemplateColumns: generatedContract ? "1fr 1fr" : "1fr", gap: 32 }}>
+          {/* Form */}
+          <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 32 }}>
+            <div style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "2px", textTransform: "uppercase", color: COLORS.gold, marginBottom: 20 }}>
+              Datos del Contrato
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              {(fieldsByType[contractType] || []).map(f => (
+                <div key={f.key} style={{ gridColumn: f.key === "condiciones" || f.key === "objeto_social" || f.key === "socios" ? "1 / -1" : "auto" }}>
+                  <label style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, display: "block", marginBottom: 4 }}>{f.label}</label>
+                  {(f.key === "condiciones" || f.key === "objeto_social" || f.key === "socios") ? (
+                    <textarea value={formData[f.key]} onChange={e => updateField(f.key, e.target.value)} placeholder={f.ph} rows={3}
+                      style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.sans, fontSize: 13, padding: "10px", outline: "none", resize: "vertical", boxSizing: "border-box" }} />
+                  ) : (
+                    <input value={formData[f.key]} onChange={e => updateField(f.key, e.target.value)} placeholder={f.ph}
+                      style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.sans, fontSize: 13, padding: "10px", outline: "none", boxSizing: "border-box" }} />
+                  )}
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <label style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, display: "block", marginBottom: 4 }}>Moneda</label>
+              <div style={{ display: "flex", gap: 8 }}>
+                {["USD", "RD$"].map(m => (
+                  <button key={m} onClick={() => updateField("moneda", m)}
+                    style={{ fontFamily: FONTS.sans, fontSize: 12, background: formData.moneda === m ? COLORS.gold : "transparent", color: formData.moneda === m ? COLORS.black : COLORS.textMuted, border: `1px solid ${formData.moneda === m ? COLORS.gold : COLORS.border}`, padding: "6px 16px", cursor: "pointer" }}>
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button onClick={generateContract} disabled={generating}
+              style={{ width: "100%", marginTop: 20, fontFamily: FONTS.sans, fontSize: 13, letterSpacing: "2px", textTransform: "uppercase", background: generating ? COLORS.border : `linear-gradient(135deg, ${COLORS.gold}, ${COLORS.goldDark})`, color: generating ? COLORS.textMuted : COLORS.black, border: "none", padding: "16px", cursor: generating ? "wait" : "pointer", fontWeight: 600 }}>
+              {generating ? "🤖 Generando contrato..." : "🤖 Generar Contrato con IA"}
+            </button>
+          </div>
+
+          {/* Generated Contract */}
+          {generatedContract && (
+            <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.gold}`, padding: 32, maxHeight: 700, overflow: "auto" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <div style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "2px", textTransform: "uppercase", color: COLORS.gold }}>
+                  Contrato Generado
+                </div>
+                <button onClick={() => { navigator.clipboard.writeText(generatedContract); }}
+                  style={{ fontFamily: FONTS.sans, fontSize: 11, background: COLORS.gold, color: COLORS.black, border: "none", padding: "6px 16px", cursor: "pointer", fontWeight: 600 }}>
+                  📋 Copiar
+                </button>
+              </div>
+              <pre style={{ fontFamily: FONTS.mono, fontSize: 12, color: COLORS.textLight, lineHeight: 1.8, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                {generatedContract}
+              </pre>
+              <div style={{ marginTop: 16, padding: 12, background: "rgba(201,169,78,0.08)", border: `1px solid rgba(201,169,78,0.2)` }}>
+                <div style={{ fontFamily: FONTS.sans, fontSize: 10, color: COLORS.gold, letterSpacing: "1px", marginBottom: 4 }}>⚠️ AVISO LEGAL</div>
+                <p style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, lineHeight: 1.5 }}>
+                  Este contrato es un modelo de referencia generado por IA basado en la legislación dominicana vigente. Se recomienda revisión por un abogado antes de su firma. InmoFiscal SRL puede asistirle con la revisión legal.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};
+
+// ============================================================
+// ADMIN PANEL
+// ============================================================
+const AdminPanel = ({ siteData, setSiteData, setActiveSection, extraTabs = [], extraContent = {}, onLogout }) => {
+  const [adminTab, setAdminTab] = useState("dashboard");
+  const [editingItem, setEditingItem] = useState(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [loginData, setLoginData] = useState({ user: "", pass: "" });
+
+  // Login screen
+  if (!isLoggedIn) {
+    return (
+      <section style={{ padding: "140px 24px", maxWidth: 400, margin: "0 auto", textAlign: "center" }}>
+        <div style={{ fontSize: 48, marginBottom: 16 }}>🔐</div>
+        <h2 style={{ fontFamily: FONTS.display, fontSize: 28, color: COLORS.white, marginBottom: 8 }}>Panel de Administración</h2>
+        <p style={{ fontFamily: FONTS.sans, fontSize: 13, color: COLORS.textMuted, marginBottom: 32 }}>InmoFiscal SRL — Acceso restringido</p>
+        <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 32 }}>
+          <input value={loginData.user} onChange={e => setLoginData({ ...loginData, user: e.target.value })} placeholder="Usuario" style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.sans, fontSize: 14, padding: "12px", marginBottom: 12, outline: "none", boxSizing: "border-box" }} />
+          <input type="password" value={loginData.pass} onChange={e => setLoginData({ ...loginData, pass: e.target.value })} placeholder="Contraseña"
+            onKeyDown={e => e.key === "Enter" && setIsLoggedIn(true)}
+            style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.sans, fontSize: 14, padding: "12px", marginBottom: 20, outline: "none", boxSizing: "border-box" }} />
+          <button onClick={() => setIsLoggedIn(true)} style={{ width: "100%", fontFamily: FONTS.sans, fontSize: 13, letterSpacing: "2px", textTransform: "uppercase", background: COLORS.gold, color: COLORS.black, border: "none", padding: "14px", cursor: "pointer", fontWeight: 600 }}>
+            Ingresar
+          </button>
+          <p style={{ fontFamily: FONTS.sans, fontSize: 10, color: COLORS.textMuted, marginTop: 12 }}>Demo: cualquier usuario/contraseña</p>
+        </div>
+      </section>
+    );
+  }
+
+  const adminTabs = [
+    { id: "dashboard", label: "📊 Dashboard", },
+    { id: "analytics", label: "📈 Analytics" },
+    { id: "properties", label: "🏠 Propiedades" },
+    { id: "services", label: "⚖️ Servicios" },
+    { id: "clients", label: "👥 CRM Clientes" },
+    { id: "blog", label: "📝 Blog" },
+    { id: "calculator", label: "🧮 Calculadora Fiscal" },
+    { id: "contracts", label: "📋 Contratos IA" },
+    { id: "settings", label: "⚙️ Configuración" },
+    ...extraTabs,
+  ];
+
+  const InputField = ({ label, value, onChange, type = "text", ph = "", rows }) => (
+    <div style={{ marginBottom: 12 }}>
+      <label style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, display: "block", marginBottom: 4 }}>{label}</label>
+      {rows ? (
+        <textarea value={value} onChange={e => onChange(e.target.value)} placeholder={ph} rows={rows}
+          style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.sans, fontSize: 13, padding: "10px", outline: "none", resize: "vertical", boxSizing: "border-box" }} />
+      ) : (
+        <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={ph}
+          style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.sans, fontSize: 13, padding: "10px", outline: "none", boxSizing: "border-box" }} />
+      )}
+    </div>
+  );
+
+  // ---- DASHBOARD ----
+  const Dashboard = () => (
+    <div>
+      <h3 style={{ fontFamily: FONTS.display, fontSize: 24, color: COLORS.white, marginBottom: 24 }}>Dashboard General</h3>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, marginBottom: 32 }}>
+        {[
+          { label: "Propiedades", val: siteData.properties.length, icon: "🏠", color: COLORS.gold },
+          { label: "Clientes CRM", val: siteData.clients.length, icon: "👥", color: COLORS.success },
+          { label: "Servicios", val: siteData.services.length, icon: "⚖️", color: COLORS.blue },
+          { label: "Artículos Blog", val: siteData.blogs.length, icon: "📝", color: "#E91E63" },
+          { label: "Valor Pipeline", val: "$3.2M", icon: "💰", color: COLORS.gold },
+          { label: "Leads Nuevos", val: "12", icon: "🔥", color: "#FF9800" },
+        ].map((s, i) => (
+          <div key={i} style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 20, textAlign: "center" }}>
+            <div style={{ fontSize: 28, marginBottom: 8 }}>{s.icon}</div>
+            <div style={{ fontFamily: FONTS.display, fontSize: 32, color: s.color, fontWeight: 700 }}>{s.val}</div>
+            <div style={{ fontFamily: FONTS.sans, fontSize: 10, color: COLORS.textMuted, letterSpacing: "2px", textTransform: "uppercase" }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24 }}>
+        <div style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "2px", color: COLORS.gold, marginBottom: 16, textTransform: "uppercase" }}>Actividad Reciente</div>
+        {[
+          { text: "Sarah Johnson — Interesada en portfolio de 3 condos", time: "Hace 2h", type: "lead" },
+          { text: "Nuevo artículo publicado: Guía CONFOTUR 2026", time: "Hace 5h", type: "blog" },
+          { text: "Carlos Méndez — Contrato de compraventa generado", time: "Hace 1 día", type: "contract" },
+          { text: "Propiedad agregada: Penthouse Ocean View", time: "Hace 2 días", type: "property" },
+          { text: "Roberto Almánzar — Renovación iguala mensual", time: "Hace 3 días", type: "service" },
+        ].map((a, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: `1px solid ${COLORS.border}` }}>
+            <span style={{ fontFamily: FONTS.sans, fontSize: 13, color: COLORS.textLight }}>{a.text}</span>
+            <span style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, whiteSpace: "nowrap", marginLeft: 16 }}>{a.time}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // ---- PROPERTIES ADMIN ----
+  const PropertiesAdmin = () => {
+    const [editProp, setEditProp] = useState(null);
+    const emptyProp = { id: Date.now(), title: "", type: "venta", price: 0, currency: "USD", beds: 0, baths: 0, area: 0, location: "", image: "🏠", tag: "", description: "", confotur: false, roi: 0 };
+
+    const saveProp = (prop) => {
+      setSiteData(prev => {
+        const exists = prev.properties.find(p => p.id === prop.id);
+        return { ...prev, properties: exists ? prev.properties.map(p => p.id === prop.id ? prop : p) : [...prev.properties, { ...prop, id: Date.now() }] };
+      });
+      setEditProp(null);
+    };
+    const deleteProp = (id) => setSiteData(prev => ({ ...prev, properties: prev.properties.filter(p => p.id !== id) }));
+
+    return (
+      <div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+          <h3 style={{ fontFamily: FONTS.display, fontSize: 24, color: COLORS.white }}>Gestión de Propiedades</h3>
+          <button onClick={() => setEditProp(emptyProp)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: COLORS.gold, color: COLORS.black, border: "none", padding: "10px 24px", cursor: "pointer", fontWeight: 600 }}>
+            + Nueva Propiedad
+          </button>
+        </div>
+
+        {editProp && (
+          <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.gold}`, padding: 24, marginBottom: 24 }}>
+            <div style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "2px", color: COLORS.gold, marginBottom: 16, textTransform: "uppercase" }}>
+              {siteData.properties.find(p => p.id === editProp.id) ? "Editar" : "Nueva"} Propiedad
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+              <div style={{ gridColumn: "1 / -1" }}><InputField label="Título" value={editProp.title} onChange={v => setEditProp({ ...editProp, title: v })} ph="Nombre de la propiedad" /></div>
+              <InputField label="Precio" type="number" value={editProp.price} onChange={v => setEditProp({ ...editProp, price: parseFloat(v) || 0 })} />
+              <InputField label="Moneda" value={editProp.currency} onChange={v => setEditProp({ ...editProp, currency: v })} ph="USD" />
+              <div>
+                <label style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, display: "block", marginBottom: 4 }}>Tipo</label>
+                <select value={editProp.type} onChange={e => setEditProp({ ...editProp, type: e.target.value })}
+                  style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.sans, fontSize: 13, padding: "10px", outline: "none" }}>
+                  <option value="venta">Venta</option><option value="renta">Renta Larga</option><option value="renta_corta">Renta Corta</option>
+                </select>
+              </div>
+              <InputField label="Habitaciones" type="number" value={editProp.beds} onChange={v => setEditProp({ ...editProp, beds: parseInt(v) || 0 })} />
+              <InputField label="Baños" type="number" value={editProp.baths} onChange={v => setEditProp({ ...editProp, baths: parseInt(v) || 0 })} />
+              <InputField label="Área (m²)" type="number" value={editProp.area} onChange={v => setEditProp({ ...editProp, area: parseInt(v) || 0 })} />
+              <InputField label="Ubicación" value={editProp.location} onChange={v => setEditProp({ ...editProp, location: v })} ph="Cap Cana" />
+              <InputField label="Tag" value={editProp.tag} onChange={v => setEditProp({ ...editProp, tag: v })} ph="Premium" />
+              <InputField label="ROI (%)" type="number" value={editProp.roi} onChange={v => setEditProp({ ...editProp, roi: parseFloat(v) || 0 })} />
+              <InputField label="Emoji/Imagen" value={editProp.image} onChange={v => setEditProp({ ...editProp, image: v })} ph="🏠" />
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <input type="checkbox" checked={editProp.confotur} onChange={e => setEditProp({ ...editProp, confotur: e.target.checked })} />
+                <span style={{ fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted }}>CONFOTUR</span>
+              </div>
+              <div style={{ gridColumn: "1 / -1" }}><InputField label="Descripción" value={editProp.description} onChange={v => setEditProp({ ...editProp, description: v })} rows={3} ph="Descripción detallada..." /></div>
+            </div>
+            <div style={{ display: "flex", gap: 12, marginTop: 12 }}>
+              <button onClick={() => saveProp(editProp)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: COLORS.gold, color: COLORS.black, border: "none", padding: "10px 32px", cursor: "pointer", fontWeight: 600 }}>Guardar</button>
+              <button onClick={() => setEditProp(null)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: "transparent", color: COLORS.textMuted, border: `1px solid ${COLORS.border}`, padding: "10px 32px", cursor: "pointer" }}>Cancelar</button>
+            </div>
+          </div>
+        )}
+
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr>{["Propiedad", "Tipo", "Precio", "Ubicación", "CONFOTUR", "ROI", "Acciones"].map(h => (
+                <th key={h} style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "1px", textTransform: "uppercase", color: COLORS.gold, textAlign: "left", padding: "10px 12px", borderBottom: `1px solid ${COLORS.border}` }}>{h}</th>
+              ))}</tr>
+            </thead>
+            <tbody>
+              {siteData.properties.map(p => (
+                <tr key={p.id}>
+                  <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.sans, fontSize: 13, color: COLORS.white }}>{p.image} {p.title}</td>
+                  <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted }}>{p.type}</td>
+                  <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.mono, fontSize: 13, color: COLORS.gold }}>${p.price.toLocaleString()}</td>
+                  <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted }}>{p.location}</td>
+                  <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.sans, fontSize: 12 }}>{p.confotur ? "✅" : "❌"}</td>
+                  <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.mono, fontSize: 12, color: COLORS.success }}>{p.roi}%</td>
+                  <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}` }}>
+                    <button onClick={() => setEditProp({ ...p })} style={{ fontFamily: FONTS.sans, fontSize: 11, background: "transparent", color: COLORS.gold, border: `1px solid ${COLORS.gold}`, padding: "4px 12px", cursor: "pointer", marginRight: 8 }}>✏️</button>
+                    <button onClick={() => deleteProp(p.id)} style={{ fontFamily: FONTS.sans, fontSize: 11, background: "transparent", color: COLORS.error, border: `1px solid ${COLORS.error}`, padding: "4px 12px", cursor: "pointer" }}>🗑️</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
+
+  // ---- SERVICES ADMIN ----
+  const ServicesAdmin = () => {
+    const [editSvc, setEditSvc] = useState(null);
+    const emptySvc = { id: Date.now(), icon: "📋", title: "", desc: "", price: "", features: [] };
+    const saveSvc = (svc) => {
+      setSiteData(prev => {
+        const exists = prev.services.find(s => s.id === svc.id);
+        return { ...prev, services: exists ? prev.services.map(s => s.id === svc.id ? svc : s) : [...prev.services, { ...svc, id: Date.now() }] };
+      });
+      setEditSvc(null);
+    };
+    const deleteSvc = (id) => setSiteData(prev => ({ ...prev, services: prev.services.filter(s => s.id !== id) }));
+
+    return (
+      <div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+          <h3 style={{ fontFamily: FONTS.display, fontSize: 24, color: COLORS.white }}>Gestión de Servicios</h3>
+          <button onClick={() => setEditSvc(emptySvc)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: COLORS.gold, color: COLORS.black, border: "none", padding: "10px 24px", cursor: "pointer", fontWeight: 600 }}>+ Nuevo Servicio</button>
+        </div>
+        {editSvc && (
+          <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.gold}`, padding: 24, marginBottom: 24 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <InputField label="Título" value={editSvc.title} onChange={v => setEditSvc({ ...editSvc, title: v })} ph="Nombre del servicio" />
+              <InputField label="Icono (emoji)" value={editSvc.icon} onChange={v => setEditSvc({ ...editSvc, icon: v })} ph="📊" />
+              <InputField label="Precio" value={editSvc.price} onChange={v => setEditSvc({ ...editSvc, price: v })} ph="Desde RD$15,000/mes" />
+              <div />
+              <div style={{ gridColumn: "1 / -1" }}><InputField label="Descripción" value={editSvc.desc} onChange={v => setEditSvc({ ...editSvc, desc: v })} rows={2} /></div>
+              <div style={{ gridColumn: "1 / -1" }}><InputField label="Características (una por línea)" value={(editSvc.features || []).join("\n")} onChange={v => setEditSvc({ ...editSvc, features: v.split("\n").filter(x => x.trim()) })} rows={4} ph="Característica 1\nCaracterística 2" /></div>
+            </div>
+            <div style={{ display: "flex", gap: 12, marginTop: 12 }}>
+              <button onClick={() => saveSvc(editSvc)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: COLORS.gold, color: COLORS.black, border: "none", padding: "10px 32px", cursor: "pointer", fontWeight: 600 }}>Guardar</button>
+              <button onClick={() => setEditSvc(null)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: "transparent", color: COLORS.textMuted, border: `1px solid ${COLORS.border}`, padding: "10px 32px", cursor: "pointer" }}>Cancelar</button>
+            </div>
+          </div>
+        )}
+        {siteData.services.map(svc => (
+          <div key={svc.id} style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 20, marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+              <span style={{ fontSize: 28 }}>{svc.icon}</span>
+              <div>
+                <div style={{ fontFamily: FONTS.sans, fontSize: 14, color: COLORS.white, fontWeight: 600 }}>{svc.title}</div>
+                <div style={{ fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted }}>{svc.price}</div>
+              </div>
+            </div>
+            <div>
+              <button onClick={() => setEditSvc({ ...svc })} style={{ fontFamily: FONTS.sans, fontSize: 11, background: "transparent", color: COLORS.gold, border: `1px solid ${COLORS.gold}`, padding: "4px 12px", cursor: "pointer", marginRight: 8 }}>✏️</button>
+              <button onClick={() => deleteSvc(svc.id)} style={{ fontFamily: FONTS.sans, fontSize: 11, background: "transparent", color: COLORS.error, border: `1px solid ${COLORS.error}`, padding: "4px 12px", cursor: "pointer" }}>🗑️</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  // ---- CLIENTS ADMIN ----
+  const ClientsAdmin = () => {
+    const [editClient, setEditClient] = useState(null);
+    const emptyClient = { id: Date.now(), name: "", email: "", phone: "", type: "Comprador", status: "Lead", interest: "", value: "", lastContact: "Hoy", notes: "" };
+    const saveClient = (c) => {
+      setSiteData(prev => {
+        const exists = prev.clients.find(x => x.id === c.id);
+        return { ...prev, clients: exists ? prev.clients.map(x => x.id === c.id ? c : x) : [...prev.clients, { ...c, id: Date.now() }] };
+      });
+      setEditClient(null);
+    };
+    const deleteClient = (id) => setSiteData(prev => ({ ...prev, clients: prev.clients.filter(c => c.id !== id) }));
+
+    return (
+      <div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+          <h3 style={{ fontFamily: FONTS.display, fontSize: 24, color: COLORS.white }}>Gestión de Clientes</h3>
+          <button onClick={() => setEditClient(emptyClient)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: COLORS.gold, color: COLORS.black, border: "none", padding: "10px 24px", cursor: "pointer", fontWeight: 600 }}>+ Nuevo Cliente</button>
+        </div>
+        {editClient && (
+          <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.gold}`, padding: 24, marginBottom: 24 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <InputField label="Nombre" value={editClient.name} onChange={v => setEditClient({ ...editClient, name: v })} />
+              <InputField label="Email" value={editClient.email} onChange={v => setEditClient({ ...editClient, email: v })} />
+              <InputField label="Teléfono" value={editClient.phone} onChange={v => setEditClient({ ...editClient, phone: v })} />
+              <div>
+                <label style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, display: "block", marginBottom: 4 }}>Tipo</label>
+                <select value={editClient.type} onChange={e => setEditClient({ ...editClient, type: e.target.value })}
+                  style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.sans, fontSize: 13, padding: "10px", outline: "none" }}>
+                  {["Comprador", "Inversionista", "Iguala", "Constitución", "Renta"].map(t => <option key={t}>{t}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, display: "block", marginBottom: 4 }}>Estado</label>
+                <select value={editClient.status} onChange={e => setEditClient({ ...editClient, status: e.target.value })}
+                  style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.sans, fontSize: 13, padding: "10px", outline: "none" }}>
+                  {["Lead", "Activo", "Negociando", "En proceso", "Cerrado"].map(s => <option key={s}>{s}</option>)}
+                </select>
+              </div>
+              <InputField label="Interés" value={editClient.interest} onChange={v => setEditClient({ ...editClient, interest: v })} />
+              <InputField label="Valor" value={editClient.value} onChange={v => setEditClient({ ...editClient, value: v })} />
+              <div style={{ gridColumn: "1 / -1" }}><InputField label="Notas" value={editClient.notes} onChange={v => setEditClient({ ...editClient, notes: v })} rows={3} /></div>
+            </div>
+            <div style={{ display: "flex", gap: 12, marginTop: 12 }}>
+              <button onClick={() => saveClient(editClient)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: COLORS.gold, color: COLORS.black, border: "none", padding: "10px 32px", cursor: "pointer", fontWeight: 600 }}>Guardar</button>
+              <button onClick={() => setEditClient(null)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: "transparent", color: COLORS.textMuted, border: `1px solid ${COLORS.border}`, padding: "10px 32px", cursor: "pointer" }}>Cancelar</button>
+            </div>
+          </div>
+        )}
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr>{["Cliente", "Tipo", "Estado", "Interés", "Valor", "Acciones"].map(h => (
+            <th key={h} style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "1px", textTransform: "uppercase", color: COLORS.gold, textAlign: "left", padding: "10px 12px", borderBottom: `1px solid ${COLORS.border}` }}>{h}</th>
+          ))}</tr></thead>
+          <tbody>
+            {siteData.clients.map(c => (
+              <tr key={c.id}>
+                <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}` }}><div style={{ fontFamily: FONTS.sans, fontSize: 13, color: COLORS.white }}>{c.name}</div><div style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted }}>{c.email}</div></td>
+                <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted }}>{c.type}</td>
+                <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.sans, fontSize: 11, color: c.status === "Activo" ? COLORS.success : c.status === "Negociando" ? COLORS.gold : COLORS.textMuted }}>{c.status}</td>
+                <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted }}>{c.interest}</td>
+                <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}`, fontFamily: FONTS.mono, fontSize: 12, color: COLORS.gold }}>{c.value}</td>
+                <td style={{ padding: "12px", borderBottom: `1px solid ${COLORS.border}` }}>
+                  <button onClick={() => setEditClient({ ...c })} style={{ fontFamily: FONTS.sans, fontSize: 11, background: "transparent", color: COLORS.gold, border: `1px solid ${COLORS.gold}`, padding: "4px 12px", cursor: "pointer", marginRight: 8 }}>✏️</button>
+                  <button onClick={() => deleteClient(c.id)} style={{ fontFamily: FONTS.sans, fontSize: 11, background: "transparent", color: COLORS.error, border: `1px solid ${COLORS.error}`, padding: "4px 12px", cursor: "pointer" }}>🗑️</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  // ---- BLOG ADMIN ----
+  const BlogAdmin = () => {
+    const [editPost, setEditPost] = useState(null);
+    const emptyPost = { id: Date.now(), title: "", category: "CONFOTUR", date: "Feb 2026", readTime: "5 min", excerpt: "", image: "📜", content: "" };
+    const savePost = (p) => {
+      setSiteData(prev => {
+        const exists = prev.blogs.find(x => x.id === p.id);
+        return { ...prev, blogs: exists ? prev.blogs.map(x => x.id === p.id ? p : x) : [...prev.blogs, { ...p, id: Date.now() }] };
+      });
+      setEditPost(null);
+    };
+    const deletePost = (id) => setSiteData(prev => ({ ...prev, blogs: prev.blogs.filter(b => b.id !== id) }));
+
+    return (
+      <div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+          <h3 style={{ fontFamily: FONTS.display, fontSize: 24, color: COLORS.white }}>Gestión del Blog</h3>
+          <button onClick={() => setEditPost(emptyPost)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: COLORS.gold, color: COLORS.black, border: "none", padding: "10px 24px", cursor: "pointer", fontWeight: 600 }}>+ Nuevo Artículo</button>
+        </div>
+        {editPost && (
+          <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.gold}`, padding: 24, marginBottom: 24 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div style={{ gridColumn: "1 / -1" }}><InputField label="Título del artículo" value={editPost.title} onChange={v => setEditPost({ ...editPost, title: v })} ph="Título del artículo" /></div>
+              <div>
+                <label style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted, display: "block", marginBottom: 4 }}>Categoría</label>
+                <select value={editPost.category} onChange={e => setEditPost({ ...editPost, category: e.target.value })}
+                  style={{ width: "100%", background: COLORS.darkBg, border: `1px solid ${COLORS.border}`, color: COLORS.white, fontFamily: FONTS.sans, fontSize: 13, padding: "10px", outline: "none" }}>
+                  {["CONFOTUR", "Impuestos", "Inversión", "Empresas", "Inmobiliario", "Legal"].map(c => <option key={c}>{c}</option>)}
+                </select>
+              </div>
+              <InputField label="Tiempo de lectura" value={editPost.readTime} onChange={v => setEditPost({ ...editPost, readTime: v })} ph="10 min" />
+              <InputField label="Emoji/Imagen" value={editPost.image} onChange={v => setEditPost({ ...editPost, image: v })} ph="📜" />
+              <InputField label="Fecha" value={editPost.date} onChange={v => setEditPost({ ...editPost, date: v })} ph="Feb 2026" />
+              <div style={{ gridColumn: "1 / -1" }}><InputField label="Resumen / Extracto" value={editPost.excerpt} onChange={v => setEditPost({ ...editPost, excerpt: v })} rows={3} ph="Resumen del artículo..." /></div>
+              <div style={{ gridColumn: "1 / -1" }}><InputField label="Contenido completo" value={editPost.content || ""} onChange={v => setEditPost({ ...editPost, content: v })} rows={10} ph="Escribe el artículo completo aquí..." /></div>
+            </div>
+            <div style={{ display: "flex", gap: 12, marginTop: 12 }}>
+              <button onClick={() => savePost(editPost)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: COLORS.gold, color: COLORS.black, border: "none", padding: "10px 32px", cursor: "pointer", fontWeight: 600 }}>Publicar</button>
+              <button onClick={() => setEditPost(null)} style={{ fontFamily: FONTS.sans, fontSize: 12, background: "transparent", color: COLORS.textMuted, border: `1px solid ${COLORS.border}`, padding: "10px 32px", cursor: "pointer" }}>Cancelar</button>
+            </div>
+          </div>
+        )}
+        {siteData.blogs.map(post => (
+          <div key={post.id} style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 20, marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+              <span style={{ fontSize: 28 }}>{post.image}</span>
+              <div>
+                <div style={{ fontFamily: FONTS.sans, fontSize: 14, color: COLORS.white, fontWeight: 600 }}>{post.title}</div>
+                <div style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted }}>{post.category} · {post.date} · {post.readTime}</div>
+              </div>
+            </div>
+            <div>
+              <button onClick={() => setEditPost({ ...post })} style={{ fontFamily: FONTS.sans, fontSize: 11, background: "transparent", color: COLORS.gold, border: `1px solid ${COLORS.gold}`, padding: "4px 12px", cursor: "pointer", marginRight: 8 }}>✏️</button>
+              <button onClick={() => deletePost(post.id)} style={{ fontFamily: FONTS.sans, fontSize: 11, background: "transparent", color: COLORS.error, border: `1px solid ${COLORS.error}`, padding: "4px 12px", cursor: "pointer" }}>🗑️</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  // ---- SETTINGS ----
+  // ---- SETTINGS (fully editable) ----
+  const [settings, setSettings] = useState({
+    companyName: "InmoFiscal SRL", rnc: "000-000000-0", phone: "+1 (809) 555-0100", email: "info@inmofiscal.com", address: "Plaza San Juan, Local 203, Punta Cana, RD",
+    instagram: "@inmofiscal", facebook: "InmoFiscalSRL", whatsapp: "+1 809-555-0100", linkedin: "inmofiscal-srl", youtube: "", tiktok: "",
+    heroTitle: "Tu Inversión. Nuestro Expertise.", heroSubtitle: "La única plataforma que integra bienes raíces de lujo con asesoría fiscal especializada en República Dominicana.",
+    paquete360Desc: "Compra de propiedad + constitución de empresa + iguala mensual + asesoría CONFOTUR + administración de renta. Todo integrado con un 20% de descuento.",
+    paquete360Discount: "20",
+    whatsappNumber: "18298610953",
+    metaTitle: "InmoFiscal SRL - Real Estate & Tax Advisory", metaDescription: "Luxury Real Estate and Tax Advisory in Punta Cana, Dominican Republic",
+  });
+  const [settingsSaved, setSettingsSaved] = useState(false);
+  const updateSetting = (key, value) => { setSettings(prev => ({ ...prev, [key]: value })); setSettingsSaved(false); };
+
+  const SettingsPanel = () => (
+    <div>
+      <h3 style={{ fontFamily: FONTS.display, fontSize: 24, color: COLORS.white, marginBottom: 24 }}>Configuración del Sitio</h3>
+
+      {/* Company Info */}
+      <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24, marginBottom: 16 }}>
+        <div style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "2px", color: COLORS.gold, marginBottom: 16, textTransform: "uppercase" }}>Información de la Empresa</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <InputField label="Nombre de la empresa" value={settings.companyName} onChange={v => updateSetting("companyName", v)} />
+          <InputField label="RNC" value={settings.rnc} onChange={v => updateSetting("rnc", v)} />
+          <InputField label="Teléfono" value={settings.phone} onChange={v => updateSetting("phone", v)} />
+          <InputField label="Email" value={settings.email} onChange={v => updateSetting("email", v)} />
+          <div style={{ gridColumn: "1 / -1" }}><InputField label="Dirección" value={settings.address} onChange={v => updateSetting("address", v)} /></div>
+        </div>
+      </div>
+
+      {/* Social Media */}
+      <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24, marginBottom: 16 }}>
+        <div style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "2px", color: COLORS.gold, marginBottom: 16, textTransform: "uppercase" }}>Redes Sociales</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <InputField label="Instagram" value={settings.instagram} onChange={v => updateSetting("instagram", v)} />
+          <InputField label="Facebook" value={settings.facebook} onChange={v => updateSetting("facebook", v)} />
+          <InputField label="WhatsApp (número completo)" value={settings.whatsapp} onChange={v => updateSetting("whatsapp", v)} />
+          <InputField label="LinkedIn" value={settings.linkedin} onChange={v => updateSetting("linkedin", v)} />
+          <InputField label="YouTube" value={settings.youtube} onChange={v => updateSetting("youtube", v)} ph="Canal de YouTube (opcional)" />
+          <InputField label="TikTok" value={settings.tiktok} onChange={v => updateSetting("tiktok", v)} ph="@usuario (opcional)" />
+        </div>
+      </div>
+
+      {/* WhatsApp Config */}
+      <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24, marginBottom: 16 }}>
+        <div style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "2px", color: COLORS.gold, marginBottom: 16, textTransform: "uppercase" }}>Configuración de WhatsApp (Botón Flotante y CTAs)</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <InputField label="Número WhatsApp (sin + ni espacios)" value={settings.whatsappNumber} onChange={v => updateSetting("whatsappNumber", v)} ph="18298610953" />
+          <div style={{ display: "flex", alignItems: "end", paddingBottom: 12 }}>
+            <div style={{ fontFamily: FONTS.sans, fontSize: 11, color: COLORS.textMuted }}>
+              Este número se usa en: botón flotante, CTAs de propiedades, servicios, Paquete 360° y burbuja CONFOTUR
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Hero / Textos principales */}
+      <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24, marginBottom: 16 }}>
+        <div style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "2px", color: COLORS.gold, marginBottom: 16, textTransform: "uppercase" }}>Textos del Sitio</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12 }}>
+          <InputField label="Título principal (Hero)" value={settings.heroTitle} onChange={v => updateSetting("heroTitle", v)} />
+          <InputField label="Subtítulo (Hero)" value={settings.heroSubtitle} onChange={v => updateSetting("heroSubtitle", v)} rows={2} />
+          <InputField label="Descripción Paquete 360°" value={settings.paquete360Desc} onChange={v => updateSetting("paquete360Desc", v)} rows={3} />
+          <InputField label="Descuento Paquete 360° (%)" value={settings.paquete360Discount} onChange={v => updateSetting("paquete360Discount", v)} />
+        </div>
+      </div>
+
+      {/* SEO */}
+      <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24, marginBottom: 16 }}>
+        <div style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "2px", color: COLORS.gold, marginBottom: 16, textTransform: "uppercase" }}>SEO / Metadatos</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12 }}>
+          <InputField label="Título de la página (meta title)" value={settings.metaTitle} onChange={v => updateSetting("metaTitle", v)} />
+          <InputField label="Descripción de la página (meta description)" value={settings.metaDescription} onChange={v => updateSetting("metaDescription", v)} rows={2} />
+        </div>
+      </div>
+
+      {/* Tax reference data (read-only reference) */}
+      <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24, marginBottom: 16 }}>
+        <div style={{ fontFamily: FONTS.sans, fontSize: 10, letterSpacing: "2px", color: COLORS.gold, marginBottom: 16, textTransform: "uppercase" }}>Datos Fiscales de Referencia (2026) — Solo lectura</div>
+        <div style={{ fontFamily: FONTS.mono, fontSize: 12, color: COLORS.textLight, lineHeight: 2.2 }}>
+          IPI Exención PF: RD$10,695,494.00<br/>
+          ISR Exención Anual: RD$416,220.00<br/>
+          ISR Corporativo: 27%<br/>
+          ITBIS: 18% (general) / 16% (reducido)<br/>
+          Transferencia: 3%<br/>
+          Vivienda Bajo Costo: RD$5,450,851.12<br/>
+          RST Tope: RD$12,068,181.09<br/>
+          Fuente: DGII Res. DDG-AR1-2026-00001
+        </div>
+      </div>
+
+      {/* Save button */}
+      <button onClick={() => setSettingsSaved(true)}
+        style={{ fontFamily: FONTS.sans, fontSize: 13, letterSpacing: "2px", textTransform: "uppercase", background: `linear-gradient(135deg, ${COLORS.gold}, ${COLORS.goldDark})`, color: COLORS.black, border: "none", padding: "16px 48px", cursor: "pointer", fontWeight: 600, width: "100%" }}>
+        {settingsSaved ? "✅ Configuración guardada" : "💾 Guardar Configuración"}
+      </button>
+      {settingsSaved && (
+        <div style={{ marginTop: 12, fontFamily: FONTS.sans, fontSize: 12, color: COLORS.success, textAlign: "center" }}>
+          Los cambios se aplicarán en el sitio. En la versión con base de datos, estos datos se guardarán permanentemente.
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <section style={{ padding: "100px 24px", maxWidth: 1400, margin: "0 auto" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
+        <div>
+          <h2 style={{ fontFamily: FONTS.display, fontSize: 32, color: COLORS.white }}>Panel de Administración</h2>
+          <p style={{ fontFamily: FONTS.sans, fontSize: 12, color: COLORS.textMuted }}>InmoFiscal SRL — Gestiona todo tu sitio web</p>
+        </div>
+        <div style={{ display: "flex", gap: 12 }}>
+          <a href="/" style={{ fontFamily: FONTS.sans, fontSize: 11, background: "transparent", color: COLORS.gold, border: `1px solid ${COLORS.gold}`, padding: "8px 16px", cursor: "pointer", textDecoration: "none" }}>
+            👁️ Ver Sitio
+          </a>
+          <button onClick={onLogout || (() => {})} style={{ fontFamily: FONTS.sans, fontSize: 11, background: "transparent", color: COLORS.error || '#E53935', border: `1px solid ${COLORS.error || '#E53935'}`, padding: "8px 16px", cursor: "pointer" }}>
+            🚪 Salir
+          </button>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 24 }}>
+        {/* Sidebar */}
+        <div style={{ minWidth: 200, flexShrink: 0 }}>
+          {adminTabs.map(tab => (
+            <button key={tab.id} onClick={() => setAdminTab(tab.id)}
+              style={{
+                display: "block", width: "100%", textAlign: "left", fontFamily: FONTS.sans, fontSize: 13,
+                background: adminTab === tab.id ? "rgba(201,169,78,0.15)" : "transparent",
+                color: adminTab === tab.id ? COLORS.gold : COLORS.textMuted,
+                border: "none", borderLeft: adminTab === tab.id ? `3px solid ${COLORS.gold}` : "3px solid transparent",
+                padding: "12px 16px", cursor: "pointer", marginBottom: 4, transition: "all 0.2s ease",
+              }}>
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Content */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {adminTab === "dashboard" && <Dashboard />}
+          {adminTab === "analytics" && (extraContent.analytics || <AnalyticsDashboard />)}
+          {adminTab === "properties" && <PropertiesAdmin />}
+          {adminTab === "services" && <ServicesAdmin />}
+          {adminTab === "clients" && <ClientsAdmin />}
+          {adminTab === "blog" && <BlogAdmin />}
+          {adminTab === "calculator" && <TaxCalculator />}
+          {adminTab === "contracts" && <ContractGenerator />}
+          {adminTab === "settings" && <SettingsPanel />}
+          {Object.entries(extraContent).map(([key, comp]) => adminTab === key && key !== 'analytics' ? <div key={key}>{comp}</div> : null)}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// ============================================================
+// ANALYTICS DASHBOARD (inside admin)
+// ============================================================
+const AnalyticsDashboard = () => {
+  const [data, setData] = useState(null);
+  const [range, setRange] = useState('7d');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    fetch('/api/?resource=analytics&range=' + range, {
+      headers: { 'Authorization': 'Bearer ' + localStorage.getItem('inmofiscal_token') }
+    })
+    .then(r => r.json())
+    .then(d => { setData(d); setLoading(false); })
+    .catch(() => setLoading(false));
+  }, [range]);
+
+  if (loading) return React.createElement('div', { style: { padding: 40, textAlign: 'center', color: '#888', fontFamily: "'Outfit',sans-serif" } }, 'Cargando analytics...');
+  if (!data) return React.createElement('div', { style: { padding: 40, textAlign: 'center', color: '#888' } }, 'No se pudieron cargar los datos. Verifica la conexión a la API.');
+
+  const COLORS = { gold: '#C9A94E', white: '#FAFAFA', black: '#0A0A0A', cardBg: '#151515', border: '#222', textMuted: '#888', textLight: '#ccc' };
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <h3 style={{ fontFamily: "'Playfair Display',serif", fontSize: 24, color: COLORS.white }}>📈 Analytics del Sitio</h3>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {['24h', '7d', '30d'].map(r => (
+            <button key={r} onClick={() => setRange(r)}
+              style={{ fontFamily: "'Outfit',sans-serif", fontSize: 11, padding: '6px 14px', background: range === r ? COLORS.gold : 'transparent', color: range === r ? COLORS.black : COLORS.textMuted, border: range === r ? 'none' : `1px solid ${COLORS.border}`, cursor: 'pointer', fontWeight: 600 }}>
+              {r === '24h' ? 'Hoy' : r === '7d' ? '7 días' : '30 días'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Visitors by day */}
+      <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24, marginBottom: 16 }}>
+        <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 10, letterSpacing: '2px', color: COLORS.gold, textTransform: 'uppercase', marginBottom: 16 }}>Visitantes por día</div>
+        {data.visitors_by_day && data.visitors_by_day.length > 0 ? (
+          <div style={{ display: 'flex', alignItems: 'end', gap: 4, height: 120 }}>
+            {data.visitors_by_day.map((d, i) => {
+              const max = Math.max(...data.visitors_by_day.map(x => parseInt(x.unique_visitors)));
+              const h = max > 0 ? (parseInt(d.unique_visitors) / max) * 100 : 0;
+              return (
+                <div key={i} style={{ flex: 1, textAlign: 'center' }}>
+                  <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, color: COLORS.gold, marginBottom: 4 }}>{d.unique_visitors}</div>
+                  <div style={{ height: Math.max(4, h), background: `linear-gradient(to top, ${COLORS.gold}, rgba(201,169,78,0.3))`, marginBottom: 4 }} />
+                  <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 9, color: COLORS.textMuted }}>{d.day?.slice(5)}</div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 13, color: COLORS.textMuted }}>Sin datos en este período. Los analytics comienzan a registrarse cuando los visitantes navegan el sitio.</div>
+        )}
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+        {/* Top Properties */}
+        <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24 }}>
+          <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 10, letterSpacing: '2px', color: COLORS.gold, textTransform: 'uppercase', marginBottom: 16 }}>🏠 Propiedades más vistas</div>
+          {data.top_properties && data.top_properties.length > 0 ? data.top_properties.map((p, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${COLORS.border}` }}>
+              <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 13, color: COLORS.white }}>
+                <span style={{ color: COLORS.gold, marginRight: 8 }}>#{i + 1}</span>{p.property_title}
+              </div>
+              <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 12, color: COLORS.gold }}>{p.views} views</div>
+            </div>
+          )) : <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 13, color: COLORS.textMuted }}>Sin datos aún</div>}
+        </div>
+
+        {/* Top Sections */}
+        <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24 }}>
+          <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 10, letterSpacing: '2px', color: COLORS.gold, textTransform: 'uppercase', marginBottom: 16 }}>📊 Secciones más visitadas</div>
+          {data.top_sections && data.top_sections.length > 0 ? data.top_sections.map((s, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${COLORS.border}` }}>
+              <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 13, color: COLORS.white, textTransform: 'capitalize' }}>{s.section}</div>
+              <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 12, color: COLORS.gold }}>{s.views} views</div>
+            </div>
+          )) : <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 13, color: COLORS.textMuted }}>Sin datos aún</div>}
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        {/* Locations */}
+        <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24 }}>
+          <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 10, letterSpacing: '2px', color: COLORS.gold, textTransform: 'uppercase', marginBottom: 16 }}>🌍 De dónde vienen</div>
+          {data.top_locations && data.top_locations.length > 0 ? data.top_locations.map((l, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${COLORS.border}` }}>
+              <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 13, color: COLORS.white }}>{l.timezone?.replace(/_/g, ' ')}</div>
+              <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 12, color: COLORS.gold }}>{l.visitors}</div>
+            </div>
+          )) : <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 13, color: COLORS.textMuted }}>Sin datos aún</div>}
+        </div>
+
+        {/* Conversions */}
+        <div style={{ background: COLORS.cardBg, border: `1px solid ${COLORS.border}`, padding: 24 }}>
+          <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 10, letterSpacing: '2px', color: COLORS.gold, textTransform: 'uppercase', marginBottom: 16 }}>🎯 Conversiones</div>
+          {data.conversions && data.conversions.length > 0 ? data.conversions.map((c, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${COLORS.border}` }}>
+              <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 13, color: COLORS.white }}>
+                {c.event === 'exit_intent_converted' ? '📧 Exit Popup' : c.event === 'prequal_completed' ? '🎯 Pre-calificación' : '📝 Contacto'}
+              </div>
+              <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 12, color: COLORS.gold }}>{c.total}</div>
+            </div>
+          )) : <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 13, color: COLORS.textMuted }}>Sin conversiones aún</div>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================
+// ADMIN APP WRAPPER (standalone page)
+// ============================================================
+function AdminApp() {
+  const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('inmofiscal_token'));
+  const [loginData, setLoginData] = useState({ username: '', password: '' });
+  const [loginError, setLoginError] = useState('');
+
+  // Default credentials (works without server)
+  const DEFAULT_USER = 'admin';
+  const DEFAULT_PASS = 'InmoFiscal2026!';
+
+  const handleLogin = async () => {
+    // Try API first, fallback to local credentials
+    try {
+      const r = await fetch('/api/?resource=login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(loginData),
+      });
+      const data = await r.json();
+      if (data.token) {
+        localStorage.setItem('inmofiscal_token', data.token);
+        setIsLoggedIn(true);
+        return;
+      }
+    } catch {
+      // API not available — use local fallback
+      if (loginData.username === DEFAULT_USER && loginData.password === DEFAULT_PASS) {
+        localStorage.setItem('inmofiscal_token', btoa(DEFAULT_USER + ':' + DEFAULT_PASS));
+        setIsLoggedIn(true);
+        return;
+      }
+    }
+    setLoginError('Usuario o contraseña incorrectos. Credenciales: admin / InmoFiscal2026!');
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('inmofiscal_token');
+    setIsLoggedIn(false);
+  };
+
+  if (!isLoggedIn) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0A0A0A' }}>
+        <div style={{ background: '#151515', border: '1px solid #222', padding: 48, maxWidth: 400, width: '100%' }}>
+          <div style={{ textAlign: 'center', marginBottom: 32 }}>
+            <img src="/img/logo-inmofiscal.png" alt="InmoFiscal" style={{ height: 40, marginBottom: 8 }} onError={e => { e.target.style.display = 'none'; }} />
+            <div style={{ fontFamily: "'Playfair Display',serif", fontSize: 24, color: '#FAFAFA', fontWeight: 700, letterSpacing: '3px' }}>INMOFISCAL</div>
+            <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 10, color: '#C9A94E', letterSpacing: '4px', textTransform: 'uppercase', marginTop: 4 }}>Panel de Administración</div>
+          </div>
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 10, color: '#888', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>Usuario</div>
+            <input type="text" value={loginData.username} onChange={e => setLoginData(prev => ({...prev, username: e.target.value}))} placeholder="admin"
+              style={{ width: '100%', padding: '12px 16px', background: '#0A0A0A', border: '1px solid #222', color: '#FAFAFA', fontFamily: "'Outfit',sans-serif", fontSize: 14, outline: 'none', boxSizing: 'border-box' }}
+              onKeyDown={e => e.key === 'Enter' && handleLogin()} />
+          </div>
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 10, color: '#888', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>Contraseña</div>
+            <input type="password" value={loginData.password} onChange={e => setLoginData(prev => ({...prev, password: e.target.value}))} placeholder="InmoFiscal2026!"
+              style={{ width: '100%', padding: '12px 16px', background: '#0A0A0A', border: '1px solid #222', color: '#FAFAFA', fontFamily: "'Outfit',sans-serif", fontSize: 14, outline: 'none', boxSizing: 'border-box' }}
+              onKeyDown={e => e.key === 'Enter' && handleLogin()} />
+          </div>
+          {loginError && <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 12, color: '#E53935', marginBottom: 12 }}>{loginError}</div>}
+          <button onClick={handleLogin}
+            style={{ width: '100%', fontFamily: "'Outfit',sans-serif", fontSize: 12, letterSpacing: '2px', textTransform: 'uppercase', background: '#C9A94E', color: '#0A0A0A', border: 'none', padding: '14px', cursor: 'pointer', fontWeight: 600 }}>
+            Iniciar Sesión
+          </button>
+          <div style={{ fontFamily: "'Outfit',sans-serif", fontSize: 10, color: '#555', textAlign: 'center', marginTop: 12 }}>
+            Sin servidor: admin / InmoFiscal2026!
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Logged in - render admin panel with analytics tab
+  const siteData = { properties: PROPERTIES, services: SERVICES, clients: CRM_CLIENTS, blogs: BLOG_POSTS };
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#0A0A0A' }}>
+      <AdminPanel
+        siteData={siteData}
+        setSiteData={() => {}}
+        setActiveSection={() => { window.location.href = '/'; }}
+        extraTabs={[{ id: 'analytics', label: '📈 Analytics' }]}
+        extraContent={{ analytics: <AnalyticsDashboard /> }}
+        onLogout={handleLogout}
+      />
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(React.createElement(AdminApp));
+</script>
+</body>
+</html>
